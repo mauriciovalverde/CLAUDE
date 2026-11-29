@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AlertasConfigRouteImport } from './routes/alertas-config'
 import { Route as AnjoRouteImport } from './routes/anjo'
 import { Route as ApoioRouteImport } from './routes/apoio'
 import { Route as AssistenteVozRouteImport } from './routes/assistente-voz'
@@ -20,6 +21,7 @@ import { Route as BibliotecaRouteImport } from './routes/biblioteca'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as CadastroConcluidoRouteImport } from './routes/cadastro-concluido'
+import { Route as CentralSosRouteImport } from './routes/central-sos'
 import { Route as ClassificadosRouteImport } from './routes/classificados'
 import { Route as CompletarCadastroRouteImport } from './routes/completar-cadastro'
 import { Route as ComunidadeRouteImport } from './routes/comunidade'
@@ -42,8 +44,10 @@ import { Route as RelatorioRouteImport } from './routes/relatorio'
 import { Route as RotinaRouteImport } from './routes/rotina'
 import { Route as SolicitacoesRouteImport } from './routes/solicitacoes'
 import { Route as SosRouteImport } from './routes/sos'
+import { Route as SosTerraRouteImport } from './routes/sos-terra'
 import { Route as SouProfissionalRouteImport } from './routes/sou-profissional'
 import { Route as TermosRouteImport } from './routes/termos'
+import { Route as AlertaRegionalIdRouteImport } from './routes/alerta-regional.$id'
 import { Route as ConfirmarAnjoTokenRouteImport } from './routes/confirmar-anjo.$token'
 import { Route as ConteudoSlugRouteImport } from './routes/conteudo.$slug'
 import { Route as EscolaTokenRouteImport } from './routes/escola.$token'
@@ -57,6 +61,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlertasConfigRoute = AlertasConfigRouteImport.update({
+  id: '/alertas-config',
+  path: '/alertas-config',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnjoRoute = AnjoRouteImport.update({
@@ -102,6 +111,11 @@ const CadastroRoute = CadastroRouteImport.update({
 const CadastroConcluidoRoute = CadastroConcluidoRouteImport.update({
   id: '/cadastro-concluido',
   path: '/cadastro-concluido',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CentralSosRoute = CentralSosRouteImport.update({
+  id: '/central-sos',
+  path: '/central-sos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClassificadosRoute = ClassificadosRouteImport.update({
@@ -214,6 +228,11 @@ const SosRoute = SosRouteImport.update({
   path: '/sos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SosTerraRoute = SosTerraRouteImport.update({
+  id: '/sos-terra',
+  path: '/sos-terra',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SouProfissionalRoute = SouProfissionalRouteImport.update({
   id: '/sou-profissional',
   path: '/sou-profissional',
@@ -222,6 +241,11 @@ const SouProfissionalRoute = SouProfissionalRouteImport.update({
 const TermosRoute = TermosRouteImport.update({
   id: '/termos',
   path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlertaRegionalIdRoute = AlertaRegionalIdRouteImport.update({
+  id: '/alerta-regional/$id',
+  path: '/alerta-regional/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfirmarAnjoTokenRoute = ConfirmarAnjoTokenRouteImport.update({
@@ -248,6 +272,7 @@ const ProfissionalIdRoute = ProfissionalIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/alertas-config': typeof AlertasConfigRoute
   '/anjo': typeof AnjoRoute
   '/apoio': typeof ApoioRoute
   '/assistente-voz': typeof AssistenteVozRoute
@@ -257,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/buscar': typeof BuscarRoute
   '/cadastro': typeof CadastroRoute
   '/cadastro-concluido': typeof CadastroConcluidoRoute
+  '/central-sos': typeof CentralSosRoute
   '/classificados': typeof ClassificadosRoute
   '/completar-cadastro': typeof CompletarCadastroRoute
   '/comunidade': typeof ComunidadeRoute
@@ -279,8 +305,10 @@ export interface FileRoutesByFullPath {
   '/rotina': typeof RotinaRoute
   '/solicitacoes': typeof SolicitacoesRoute
   '/sos': typeof SosRoute
+  '/sos-terra': typeof SosTerraRoute
   '/sou-profissional': typeof SouProfissionalRoute
   '/termos': typeof TermosRoute
+  '/alerta-regional/$id': typeof AlertaRegionalIdRoute
   '/confirmar-anjo/$token': typeof ConfirmarAnjoTokenRoute
   '/conteudo/$slug': typeof ConteudoSlugRoute
   '/escola/$token': typeof EscolaTokenRoute
@@ -289,6 +317,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/alertas-config': typeof AlertasConfigRoute
   '/anjo': typeof AnjoRoute
   '/apoio': typeof ApoioRoute
   '/assistente-voz': typeof AssistenteVozRoute
@@ -298,6 +327,7 @@ export interface FileRoutesByTo {
   '/buscar': typeof BuscarRoute
   '/cadastro': typeof CadastroRoute
   '/cadastro-concluido': typeof CadastroConcluidoRoute
+  '/central-sos': typeof CentralSosRoute
   '/classificados': typeof ClassificadosRoute
   '/completar-cadastro': typeof CompletarCadastroRoute
   '/comunidade': typeof ComunidadeRoute
@@ -320,8 +350,10 @@ export interface FileRoutesByTo {
   '/rotina': typeof RotinaRoute
   '/solicitacoes': typeof SolicitacoesRoute
   '/sos': typeof SosRoute
+  '/sos-terra': typeof SosTerraRoute
   '/sou-profissional': typeof SouProfissionalRoute
   '/termos': typeof TermosRoute
+  '/alerta-regional/$id': typeof AlertaRegionalIdRoute
   '/confirmar-anjo/$token': typeof ConfirmarAnjoTokenRoute
   '/conteudo/$slug': typeof ConteudoSlugRoute
   '/escola/$token': typeof EscolaTokenRoute
@@ -331,6 +363,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/alertas-config': typeof AlertasConfigRoute
   '/anjo': typeof AnjoRoute
   '/apoio': typeof ApoioRoute
   '/assistente-voz': typeof AssistenteVozRoute
@@ -340,6 +373,7 @@ export interface FileRoutesById {
   '/buscar': typeof BuscarRoute
   '/cadastro': typeof CadastroRoute
   '/cadastro-concluido': typeof CadastroConcluidoRoute
+  '/central-sos': typeof CentralSosRoute
   '/classificados': typeof ClassificadosRoute
   '/completar-cadastro': typeof CompletarCadastroRoute
   '/comunidade': typeof ComunidadeRoute
@@ -362,8 +396,10 @@ export interface FileRoutesById {
   '/rotina': typeof RotinaRoute
   '/solicitacoes': typeof SolicitacoesRoute
   '/sos': typeof SosRoute
+  '/sos-terra': typeof SosTerraRoute
   '/sou-profissional': typeof SouProfissionalRoute
   '/termos': typeof TermosRoute
+  '/alerta-regional/$id': typeof AlertaRegionalIdRoute
   '/confirmar-anjo/$token': typeof ConfirmarAnjoTokenRoute
   '/conteudo/$slug': typeof ConteudoSlugRoute
   '/escola/$token': typeof EscolaTokenRoute
@@ -374,6 +410,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/alertas-config'
     | '/anjo'
     | '/apoio'
     | '/assistente-voz'
@@ -383,6 +420,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/cadastro'
     | '/cadastro-concluido'
+    | '/central-sos'
     | '/classificados'
     | '/completar-cadastro'
     | '/comunidade'
@@ -405,8 +443,10 @@ export interface FileRouteTypes {
     | '/rotina'
     | '/solicitacoes'
     | '/sos'
+    | '/sos-terra'
     | '/sou-profissional'
     | '/termos'
+    | '/alerta-regional/$id'
     | '/confirmar-anjo/$token'
     | '/conteudo/$slug'
     | '/escola/$token'
@@ -415,6 +455,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/alertas-config'
     | '/anjo'
     | '/apoio'
     | '/assistente-voz'
@@ -424,6 +465,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/cadastro'
     | '/cadastro-concluido'
+    | '/central-sos'
     | '/classificados'
     | '/completar-cadastro'
     | '/comunidade'
@@ -446,8 +488,10 @@ export interface FileRouteTypes {
     | '/rotina'
     | '/solicitacoes'
     | '/sos'
+    | '/sos-terra'
     | '/sou-profissional'
     | '/termos'
+    | '/alerta-regional/$id'
     | '/confirmar-anjo/$token'
     | '/conteudo/$slug'
     | '/escola/$token'
@@ -456,6 +500,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/alertas-config'
     | '/anjo'
     | '/apoio'
     | '/assistente-voz'
@@ -465,6 +510,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/cadastro'
     | '/cadastro-concluido'
+    | '/central-sos'
     | '/classificados'
     | '/completar-cadastro'
     | '/comunidade'
@@ -487,8 +533,10 @@ export interface FileRouteTypes {
     | '/rotina'
     | '/solicitacoes'
     | '/sos'
+    | '/sos-terra'
     | '/sou-profissional'
     | '/termos'
+    | '/alerta-regional/$id'
     | '/confirmar-anjo/$token'
     | '/conteudo/$slug'
     | '/escola/$token'
@@ -498,6 +546,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AlertasConfigRoute: typeof AlertasConfigRoute
   AnjoRoute: typeof AnjoRoute
   ApoioRoute: typeof ApoioRoute
   AssistenteVozRoute: typeof AssistenteVozRoute
@@ -507,6 +556,7 @@ export interface RootRouteChildren {
   BuscarRoute: typeof BuscarRoute
   CadastroRoute: typeof CadastroRoute
   CadastroConcluidoRoute: typeof CadastroConcluidoRoute
+  CentralSosRoute: typeof CentralSosRoute
   ClassificadosRoute: typeof ClassificadosRoute
   CompletarCadastroRoute: typeof CompletarCadastroRoute
   ComunidadeRoute: typeof ComunidadeRoute
@@ -529,8 +579,10 @@ export interface RootRouteChildren {
   RotinaRoute: typeof RotinaRoute
   SolicitacoesRoute: typeof SolicitacoesRoute
   SosRoute: typeof SosRoute
+  SosTerraRoute: typeof SosTerraRoute
   SouProfissionalRoute: typeof SouProfissionalRoute
   TermosRoute: typeof TermosRoute
+  AlertaRegionalIdRoute: typeof AlertaRegionalIdRoute
   ConfirmarAnjoTokenRoute: typeof ConfirmarAnjoTokenRoute
   ConteudoSlugRoute: typeof ConteudoSlugRoute
   EscolaTokenRoute: typeof EscolaTokenRoute
@@ -551,6 +603,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alertas-config': {
+      id: '/alertas-config'
+      path: '/alertas-config'
+      fullPath: '/alertas-config'
+      preLoaderRoute: typeof AlertasConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/anjo': {
@@ -614,6 +673,13 @@ declare module '@tanstack/react-router' {
       path: '/cadastro-concluido'
       fullPath: '/cadastro-concluido'
       preLoaderRoute: typeof CadastroConcluidoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/central-sos': {
+      id: '/central-sos'
+      path: '/central-sos'
+      fullPath: '/central-sos'
+      preLoaderRoute: typeof CentralSosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/classificados': {
@@ -770,6 +836,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sos-terra': {
+      id: '/sos-terra'
+      path: '/sos-terra'
+      fullPath: '/sos-terra'
+      preLoaderRoute: typeof SosTerraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sou-profissional': {
       id: '/sou-profissional'
       path: '/sou-profissional'
@@ -782,6 +855,13 @@ declare module '@tanstack/react-router' {
       path: '/termos'
       fullPath: '/termos'
       preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alerta-regional/$id': {
+      id: '/alerta-regional/$id'
+      path: '/alerta-regional/$id'
+      fullPath: '/alerta-regional/$id'
+      preLoaderRoute: typeof AlertaRegionalIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confirmar-anjo/$token': {
@@ -818,6 +898,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AlertasConfigRoute: AlertasConfigRoute,
   AnjoRoute: AnjoRoute,
   ApoioRoute: ApoioRoute,
   AssistenteVozRoute: AssistenteVozRoute,
@@ -827,6 +908,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuscarRoute: BuscarRoute,
   CadastroRoute: CadastroRoute,
   CadastroConcluidoRoute: CadastroConcluidoRoute,
+  CentralSosRoute: CentralSosRoute,
   ClassificadosRoute: ClassificadosRoute,
   CompletarCadastroRoute: CompletarCadastroRoute,
   ComunidadeRoute: ComunidadeRoute,
@@ -849,8 +931,10 @@ const rootRouteChildren: RootRouteChildren = {
   RotinaRoute: RotinaRoute,
   SolicitacoesRoute: SolicitacoesRoute,
   SosRoute: SosRoute,
+  SosTerraRoute: SosTerraRoute,
   SouProfissionalRoute: SouProfissionalRoute,
   TermosRoute: TermosRoute,
+  AlertaRegionalIdRoute: AlertaRegionalIdRoute,
   ConfirmarAnjoTokenRoute: ConfirmarAnjoTokenRoute,
   ConteudoSlugRoute: ConteudoSlugRoute,
   EscolaTokenRoute: EscolaTokenRoute,

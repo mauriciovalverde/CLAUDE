@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/app/AppShell";
 import { BaixarApp } from "@/components/app/BaixarApp";
+import { SosBotao } from "@/components/sos/SosBotao";
 import { Card, Chip, Modal, btn } from "@/components/app/kit";
 import { g, generoDe, nomeExibicao, useAuth } from "@/lib/auth";
 import { db, useConfig, useQuery } from "@/lib/dados";
@@ -52,6 +53,8 @@ function Inicio() {
   const [aberto, setAberto] = useState<any | null>(null);
   const gen = generoDe(perfil, familia);
   const msg = MENSAGENS[new Date().getDate() % MENSAGENS.length];
+  const { data: nivelSos } = useQuery<string | null>(async () => (user ? (await db.rpc("sos_meu_nivel")).data ?? null : null), [user?.id]);
+  const operaSos = nivelSos === "admin" || nivelSos === "superadmin";
 
   const { data } = useQuery(async () => {
     const agora = new Date().toISOString();
@@ -83,6 +86,19 @@ function Inicio() {
         <p className="relative mt-1 opacity-90">Você não está {g(gen, "sozinha", "sozinho", "só")}! Estamos aqui para caminhar com você.</p>
       </section>
       <BaixarApp variante="faixa" className="-mt-3" />
+
+      <section aria-label="SOS invasão de terra" className="card-soft flex flex-col items-center gap-4 border-emergency p-5 sm:flex-row">
+        <SosBotao compacto onAcionar={() => nav({ to: "/sos-terra", search: { acionar: "1" } as any })} />
+        <div className="flex-1 text-center sm:text-left">
+          <b className="block font-display text-xl text-navy">SOS · Invasão de terra</b>
+          <span className="text-sm text-muted-foreground">Em perigo? Segure o botão por 3 segundos. A administração verifica e, se confirmar, avisa quem está perto. Risco à vida: ligue 190.</span>
+          <div className="mt-2 flex flex-wrap justify-center gap-2 sm:justify-start">
+            <Link to="/sos-terra" className="text-sm font-semibold text-primary underline">Meus pedidos</Link>
+            <Link to="/alertas-config" className="text-sm font-semibold text-primary underline">Alertas de segurança</Link>
+            {operaSos && <Link to="/central-sos" className="text-sm font-bold text-emergency underline">Abrir Central SOS</Link>}
+          </div>
+        </div>
+      </section>
 
       {isStaff && (
         <Link to="/admin" className="card-soft flex items-center gap-4 border-primary p-4">
