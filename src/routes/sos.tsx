@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Ambulance, Baby, Flame, HeartHandshake, Phone, Shield, Siren, Wind } from "lucide-react";
+import { Ambulance, Baby, Flame, HeartHandshake, Phone, Shield, Wind } from "lucide-react";
 import { TopBar } from "@/components/app/AppShell";
 import { Card, btn } from "@/components/app/kit";
 import { useAuth } from "@/lib/auth";
@@ -67,11 +67,6 @@ function SOS() {
           <p className="mt-1 opacity-95">Se existe risco de vida, ligue imediatamente. A ligação é gratuita.</p>
           <a href="tel:192" className="tap mt-4 inline-flex items-center gap-2 rounded-full bg-white px-6 text-lg font-extrabold text-emergency"><Phone /> Ligar 192 · SAMU</a>
         </section>
-
-        <Link to="/sos-terra" className="card-soft flex items-center gap-4 border-emergency p-5">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emergency text-white"><Siren /></span>
-          <span className="flex-1"><b className="block text-navy">SOS · Invasão de terra</b><span className="text-sm text-muted-foreground">Peça ajuda à administração; se confirmada, quem está perto recebe um alerta.</span></span>
-        </Link>
 
         {familia && <AcionarAnjo compacto />}
 

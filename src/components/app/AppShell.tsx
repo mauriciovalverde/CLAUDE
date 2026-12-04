@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Mic, BadgePercent, Store, UsersRound, ClipboardCheck, GraduationCap, HeartHandshake,
   AlertTriangle, Bell, BookOpen, CalendarDays, ClipboardList, FileText, HandHeart, Home, LayoutDashboard,
-  LogOut, MessageCircle, NotebookPen, Search, Send, ShieldCheck, Star, Stethoscope, User, Video, Siren, BellRing,
+  LogOut, MessageCircle, NotebookPen, Search, Send, ShieldCheck, Star, Stethoscope, User, Video,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -11,8 +11,6 @@ import { cn } from "@/lib/utils";
 import { Btn, Logo, Modal } from "./kit";
 import { ocorrencias, type Ev } from "@/lib/agenda";
 import { useAcessoDisparos } from "@/lib/disparos";
-import { enviarLocalizacao, iniciarPushNativo } from "@/lib/push-nativo";
-import { reenviarFila } from "@/lib/sos";
 
 const db = supabase as any;
 
@@ -25,8 +23,6 @@ const TABS = [
   { to: "/perfil", label: "Perfil", icon: User },
 ];
 const EXTRAS = [
-  { to: "/sos-terra", label: "SOS Invasão de terra", icon: Siren },
-  { to: "/alertas-config", label: "Alertas de segurança", icon: BellRing },
   { to: "/classificados", label: "Classificados", icon: Store },
   { to: "/comunidade", label: "Rede de Famílias", icon: UsersRound },
   { to: "/solicitacoes", label: "Minhas Solicitações", icon: ClipboardCheck },
@@ -116,26 +112,6 @@ function useLembretes(familiaId?: string) {
   }, [familiaId]);
 }
 
-/** SOS – Invasão de Terra: push nativo (FCM/APNs), localização recente e pedidos guardados sem internet. */
-function useAlertasSeguranca(uid?: string) {
-  const nav = useNavigate();
-  const [nivel, setNivel] = useState<string | null>(null);
-  useEffect(() => {
-    if (!uid) return;
-    db.rpc("sos_meu_nivel").then(({ data }: any) => setNivel(data ?? null), () => {});
-    iniciarPushNativo(({ rota, id, emPrimeiroPlano }) => {
-      if (rota === "central") nav({ to: "/central-sos", search: { id } as any });
-      else nav({ to: "/alerta-regional/$id", params: { id }, search: (emPrimeiroPlano ? { som: "1" } : {}) as any });
-    }).catch(() => {});
-    enviarLocalizacao().catch(() => {});
-    reenviarFila().catch(() => {});
-    const online = () => { reenviarFila().catch(() => {}); };
-    window.addEventListener("online", online);
-    return () => window.removeEventListener("online", online);
-  }, [uid, nav]);
-  return nivel === "admin" || nivel === "superadmin";
-}
-
 /** Comunicado novo da equipe aparece em janela ao abrir o app; fechar marca como lido. */
 function AvisoPopup({ uid }: { uid?: string }) {
   const [n, setN] = useState<{ id: string; titulo: string; mensagem: string; created_at: string } | null>(null);
@@ -199,7 +175,6 @@ export function AppShell({ children, largo = false }: { children: ReactNode; lar
   const path = useRouterState({ select: (s) => s.location.pathname });
   useLembretes(familia?.id);
   const acessoDisparos = useAcessoDisparos(isStaff ? user?.id : null);
-  const operaSos = useAlertasSeguranca(user?.id);
 
   useEffect(() => {
     if (!ready) return;
@@ -237,11 +212,6 @@ export function AppShell({ children, largo = false }: { children: ReactNode; lar
         {papeis.includes("profissional") && (
           <Link to="/atendimentos" className={cn("tap mt-3 flex items-center gap-3 rounded-xl px-3 font-semibold", ativo("/atendimentos") ? "bg-primary-soft text-primary" : "text-navy hover:bg-muted")}>
             <Stethoscope className="h-5 w-5" /> Meus atendimentos
-          </Link>
-        )}
-        {operaSos && (
-          <Link to="/central-sos" className={cn("tap mt-3 flex items-center gap-3 rounded-xl px-3 font-semibold", ativo("/central-sos") ? "bg-emergency-soft text-emergency" : "text-navy hover:bg-muted")}>
-            <Siren className="h-5 w-5" /> Central SOS
           </Link>
         )}
         {isStaff && (
