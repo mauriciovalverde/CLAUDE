@@ -19,6 +19,9 @@ jobs:
     defaults:
       run:
         working-directory: android-app
+    env:
+      # Push nativo (FCM) só liga quando o segredo GOOGLE_SERVICES_JSON existe no repositório.
+      VITE_PUSH_ANDROID: ${{ secrets.GOOGLE_SERVICES_JSON != '' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +49,35 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' $M
           grep -c permission $M
+      # Alertas de segurança (SOS – Invasão de Terra): notificação no Android 13+, vibração, som sos_alert e FCM
+      - name: Push nativo (FCM)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          M = "android/app/src/main/AndroidManifest.xml"
+          s = open(M).read()
+          perms = ['<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+                   '<uses-permission android:name="android.permission.VIBRATE" />']
+          for p in perms:
+              if p not in s:
+                  s = s.replace('<uses-permission android:name="android.permission.INTERNET" />', '<uses-permission android:name="android.permission.INTERNET" />\n    ' + p)
+          meta = ('<meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="critical_alerts" />\n'
+                  '        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@mipmap/ic_launcher" />\n'
+                  '        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@android:color/holo_red_dark" />\n    ')
+          if "default_notification_channel_id" not in s:
+              s = s.replace("</application>", meta + "</application>", 1)
+          open(M, "w").write(s)
+          print("manifest ok")
+          PY
+          mkdir -p android/app/src/main/res/raw
+          cp resources/sos_alert.wav android/app/src/main/res/raw/sos_alert.wav
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "google-services.json instalado: push FCM ativo"
+          else
+            echo "::warning::Segredo GOOGLE_SERVICES_JSON ausente: APK gerado SEM push (alertas só pelo sino do app)."
+          fi
       # Ícone do app = ícone oficial do AMPARO
       - name: Ícones
         run: |
