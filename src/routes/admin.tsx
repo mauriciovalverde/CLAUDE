@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Store, UsersRound, TrendingUp, BookOpen, CalendarHeart, Scale, Video, ClipboardCheck, FileClock, LayoutDashboard, MapPin, Megaphone, Settings, Star, Users } from "lucide-react";
+import { Store, UsersRound, TrendingUp, BookOpen, CalendarHeart, Scale, Video, ClipboardCheck, FileClock, LayoutDashboard, MapPin, Megaphone, Send, Settings, Star, Users } from "lucide-react";
 import { AppShell } from "@/components/app/AppShell";
 import { Carregando, PageHeader, Vazio } from "@/components/app/kit";
 import { useAuth } from "@/lib/auth";
@@ -72,7 +72,14 @@ function Admin() {
       {atual === "painel" && <Painel />}
       {atual === "impacto" && <Impacto />}
       {atual === "cadastros" && <Cadastros />}
-      {atual === "comunicados" && <Comunicados />}
+      {atual === "comunicados" && <>
+        <Link to="/disparos" className="flex items-center gap-4 rounded-3xl bg-gradient-to-r from-navy to-primary p-5 text-white shadow-float">
+          <Send className="h-9 w-9 shrink-0" />
+          <span className="flex-1"><b className="block font-display text-xl">CENTRAL DE DISPAROS — WhatsApp</b><span className="text-sm text-white/85">Contatos, grupos de disparo, campanhas, agendamentos e relatórios pela API oficial.</span></span>
+        </Link>
+        <p className="text-sm text-muted-foreground">Abaixo: avisos dentro do aplicativo para as famílias cadastradas.</p>
+        <Comunicados />
+      </>}
       {atual === "teleconsultas" && <Teleconsultas />}
       {atual === "diretorio" && <DiretorioAdmin />}
       {atual === "historias" && <HistoriasAdmin />}

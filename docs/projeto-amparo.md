@@ -75,3 +75,8 @@ O nome AMPARO representa seis compromissos. **Preserve exatamente as palavras e 
 **Pendências de integração (não simuladas):** envio automático de SMS/WhatsApp (Número Anjo, avisos) depende de contratar um provedor; integração direta com órgãos públicos não existe — o encaminhamento oficial é registrado pela equipe com comprovante.
 
 **Materiais já feitos (com a marca antiga):** folheto de funcionalidades, plano de serviços em PDF (13 páginas) e vídeo institucional 9:16 com a voz Francisca.
+
+## Central de Disparos WhatsApp
+Área da equipe em `/disparos` para comunicação por WhatsApp pela API oficial da Meta (Cloud API): contatos com consentimento
+(LGPD), grupos de disparo internos, campanhas com agendamento, modelos aprovados, histórico, relatórios e auditoria.
+Instalação, regras e limites da API em `docs/DISPAROS-WHATSAPP.md`.

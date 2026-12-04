@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   Mic, BadgePercent, Store, UsersRound, ClipboardCheck, GraduationCap, HeartHandshake,
   AlertTriangle, Bell, BookOpen, CalendarDays, ClipboardList, FileText, HandHeart, Home, LayoutDashboard,
-  LogOut, MessageCircle, NotebookPen, Search, ShieldCheck, Star, Stethoscope, User, Video,
+  LogOut, MessageCircle, NotebookPen, Search, Send, ShieldCheck, Star, Stethoscope, User, Video,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -168,7 +168,7 @@ export function TopBar({ publico = false }: { publico?: boolean }) {
   );
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, largo = false }: { children: ReactNode; largo?: boolean }) {
   const { ready, user, familia, isStaff, papeis, sair } = useAuth();
   const nav = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -217,6 +217,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <LayoutDashboard className="h-5 w-5" /> Painel administrativo
           </Link>
         )}
+        {isStaff && (
+          <Link to="/disparos" className={cn("tap flex items-center gap-3 rounded-xl px-3 font-semibold", ativo("/disparos") ? "bg-primary-soft text-primary" : "text-navy hover:bg-muted")}>
+            <Send className="h-5 w-5" /> Central de Disparos
+          </Link>
+        )}
         <span className="flex-1" />
         <Link to="/sos" className="tap mt-4 flex items-center justify-center gap-2 rounded-full bg-emergency px-4 font-bold text-emergency-foreground">
           <AlertTriangle className="h-5 w-5" /> PRECISO DE AJUDA AGORA
@@ -228,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         <TopBar />
         <AvisoPopup uid={user.id} />
-        <main id="conteudo" className="mx-auto max-w-4xl px-4 pb-28 pt-5 lg:pb-12">{children}</main>
+        <main id="conteudo" className={cn("mx-auto px-4 pb-28 pt-5 lg:pb-12", largo ? "max-w-7xl" : "max-w-4xl")}>{children}</main>
         <footer className="no-print mx-auto max-w-4xl px-4 pb-28 text-center text-xs text-muted-foreground lg:pb-8">
           Este aplicativo oferece informação e apoio e não substitui atendimento médico, psicológico ou de emergência.
           Em risco imediato ligue 192 (SAMU), 193 (Bombeiros) ou 190 (Polícia). ·{" "}
