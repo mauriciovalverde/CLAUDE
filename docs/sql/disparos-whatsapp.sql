@@ -69,7 +69,7 @@ alter table public.wa_operadores drop constraint if exists wa_operadores_user_id
 alter table public.wa_operadores drop constraint if exists wa_operadores_atualizado_por_fkey;
 alter table public.wa_operadores drop constraint if exists wa_operadores_nivel_check;
 alter table public.wa_operadores add constraint wa_operadores_nivel_check check (nivel in ('leitura','editor','disparo','dono'));
-revoke all on public.wa_operadores from anon;
+revoke all on public.wa_operadores from anon, authenticated;
 grant select, insert, update, delete on public.wa_operadores to authenticated;
 grant all on public.wa_operadores to service_role;
 alter table public.wa_operadores enable row level security;
@@ -104,7 +104,7 @@ create table if not exists public.wa_auditoria (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_auditoria_data on public.wa_auditoria (created_at desc);
-revoke all on public.wa_auditoria from anon;
+revoke all on public.wa_auditoria from anon, authenticated;
 grant select on public.wa_auditoria to authenticated;
 grant all on public.wa_auditoria to service_role;
 alter table public.wa_auditoria enable row level security;
@@ -165,7 +165,7 @@ create table if not exists public.wa_config (
   atualizado_em timestamptz not null default now()
 );
 insert into public.wa_config (id) values (1) on conflict do nothing;
-revoke all on public.wa_config from anon;
+revoke all on public.wa_config from anon, authenticated;
 grant select, update on public.wa_config to authenticated;
 grant all on public.wa_config to service_role;
 alter table public.wa_config enable row level security;
@@ -222,7 +222,7 @@ create index if not exists wa_contatos_categoria on public.wa_contatos (categori
 create index if not exists wa_contatos_consent on public.wa_contatos (consentimento);
 create index if not exists wa_contatos_etiquetas on public.wa_contatos using gin (etiquetas);
 create index if not exists wa_contatos_nome on public.wa_contatos (public.wa_sem_acento(nome));
-revoke all on public.wa_contatos from anon;
+revoke all on public.wa_contatos from anon, authenticated;
 grant select, insert, update, delete on public.wa_contatos to authenticated;
 grant all on public.wa_contatos to service_role;
 alter table public.wa_contatos enable row level security;
@@ -247,7 +247,7 @@ create table if not exists public.wa_consentimentos (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_consent_contato on public.wa_consentimentos (contato_id, created_at desc);
-revoke all on public.wa_consentimentos from anon;
+revoke all on public.wa_consentimentos from anon, authenticated;
 grant select on public.wa_consentimentos to authenticated;
 grant all on public.wa_consentimentos to service_role;
 alter table public.wa_consentimentos enable row level security;
@@ -261,7 +261,7 @@ create table if not exists public.wa_supressao (
   motivo text not null default 'descadastro',
   created_at timestamptz not null default now()
 );
-revoke all on public.wa_supressao from anon;
+revoke all on public.wa_supressao from anon, authenticated;
 grant select on public.wa_supressao to authenticated;
 grant all on public.wa_supressao to service_role;
 alter table public.wa_supressao enable row level security;
@@ -341,7 +341,7 @@ create table if not exists public.wa_grupos (
   atualizado_em timestamptz not null default now()
 );
 create unique index if not exists wa_grupos_nome on public.wa_grupos (public.wa_sem_acento(nome));
-revoke all on public.wa_grupos from anon;
+revoke all on public.wa_grupos from anon, authenticated;
 grant select, insert, update, delete on public.wa_grupos to authenticated;
 grant all on public.wa_grupos to service_role;
 alter table public.wa_grupos enable row level security;
@@ -358,7 +358,7 @@ create table if not exists public.wa_grupo_membros (
   primary key (grupo_id, contato_id)
 );
 create index if not exists wa_membros_contato on public.wa_grupo_membros (contato_id);
-revoke all on public.wa_grupo_membros from anon;
+revoke all on public.wa_grupo_membros from anon, authenticated;
 grant select, insert, update, delete on public.wa_grupo_membros to authenticated;
 grant all on public.wa_grupo_membros to service_role;
 alter table public.wa_grupo_membros enable row level security;
@@ -390,7 +390,7 @@ create table if not exists public.wa_modelos (
   atualizado_em timestamptz not null default now()
 );
 create unique index if not exists wa_modelos_meta on public.wa_modelos (nome_meta, idioma) where nome_meta is not null;
-revoke all on public.wa_modelos from anon;
+revoke all on public.wa_modelos from anon, authenticated;
 grant select, insert, update, delete on public.wa_modelos to authenticated;
 grant all on public.wa_modelos to service_role;
 alter table public.wa_modelos enable row level security;
@@ -451,7 +451,7 @@ create table if not exists public.wa_campanhas (
   atualizado_em timestamptz not null default now()
 );
 create index if not exists wa_campanhas_status on public.wa_campanhas (status, agendada_para);
-revoke all on public.wa_campanhas from anon;
+revoke all on public.wa_campanhas from anon, authenticated;
 grant select, insert, update, delete on public.wa_campanhas to authenticated;
 grant all on public.wa_campanhas to service_role;
 alter table public.wa_campanhas enable row level security;
@@ -510,7 +510,7 @@ create table if not exists public.wa_destinatarios (
 );
 create index if not exists wa_dest_fila on public.wa_destinatarios (campanha_id, status, proxima_tentativa_em);
 create index if not exists wa_dest_contato on public.wa_destinatarios (contato_id, enviado_em desc);
-revoke all on public.wa_destinatarios from anon;
+revoke all on public.wa_destinatarios from anon, authenticated;
 grant select on public.wa_destinatarios to authenticated;
 grant all on public.wa_destinatarios to service_role;
 alter table public.wa_destinatarios enable row level security;
@@ -543,7 +543,7 @@ create table if not exists public.wa_envios (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_envios_camp on public.wa_envios (campanha_id, created_at desc);
-revoke all on public.wa_envios from anon;
+revoke all on public.wa_envios from anon, authenticated;
 grant select on public.wa_envios to authenticated;
 grant all on public.wa_envios to service_role;
 alter table public.wa_envios enable row level security;
@@ -565,7 +565,7 @@ create table if not exists public.wa_mensagens (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_msg_contato on public.wa_mensagens (contato_id, created_at desc);
-revoke all on public.wa_mensagens from anon;
+revoke all on public.wa_mensagens from anon, authenticated;
 grant select on public.wa_mensagens to authenticated;
 grant all on public.wa_mensagens to service_role;
 alter table public.wa_mensagens enable row level security;
@@ -581,7 +581,7 @@ create table if not exists public.wa_webhook_eventos (
   processado boolean not null default false,
   erro text
 );
-revoke all on public.wa_webhook_eventos from anon;
+revoke all on public.wa_webhook_eventos from anon, authenticated;
 grant select on public.wa_webhook_eventos to authenticated;
 grant all on public.wa_webhook_eventos to service_role;
 alter table public.wa_webhook_eventos enable row level security;
