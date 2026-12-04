@@ -69,12 +69,10 @@ function SosTerra() {
       setOffline(false); setEtapa("enviado");
     } catch (e) {
       const msg = (e as Error).message;
-      if (/já enviou vários pedidos|Entre na sua conta/i.test(msg)) toast.error(msg);
-      else {
-        // Sem internet ou falha do servidor: o pedido fica guardado no aparelho e é reenviado (mesma chave = sem duplicar).
+      if (!navigator.onLine || /fetch|network|conex/i.test(msg)) {
         filaSalvar([...filaLer().filter((x) => x.idempotency_key !== d.idempotency_key), d]);
         setOffline(true); setEtapa("enviado");
-      }
+      } else toast.error(msg);
     } finally { setEnviando(false); setProgresso(null); }
   }
 
@@ -87,7 +85,7 @@ function SosTerra() {
       {etapa === "enviado" ? (
         <Card className="flex flex-col items-center gap-4 border-emergency text-center">
           {offline ? <WifiOff className="h-12 w-12 text-warning" /> : <CheckCircle2 className="h-12 w-12 text-success" />}
-          <p className="text-lg font-bold text-navy" role="status">{offline ? "Não conseguimos enviar agora. Guardamos seu pedido neste aparelho e vamos reenviar automaticamente." : MSG_RECEBIDO}</p>
+          <p className="text-lg font-bold text-navy" role="status">{offline ? "Sem internet agora. Guardamos seu pedido neste aparelho e vamos enviar assim que a conexão voltar." : MSG_RECEBIDO}</p>
           {offline && <p className="font-semibold">Se houver risco imediato à vida, ligue para o 190.</p>}
           <a href="tel:190" className={cn(btn.base, btn.danger, "text-lg")}><Phone className="h-5 w-5" /> Ligar para o 190</a>
           <Btn v="ghost" onClick={() => setEtapa("inicio")}>Voltar</Btn>
