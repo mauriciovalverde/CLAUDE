@@ -1237,6 +1237,25 @@ begin
     group by k.id, m.nome) s), '[]');
 end $$;
 
+-- ===================================================================== Permissões das tabelas (explícitas)
+-- O RLS decide o que cada pessoa vê; aqui só se define o que a API pode tentar. Visitante (anon) não tem nada.
+do $$
+declare t text;
+begin
+  foreach t in array array['wa_operadores','wa_auditoria','wa_config','wa_contatos','wa_consentimentos','wa_supressao','wa_grupos',
+    'wa_grupo_membros','wa_modelos','wa_campanhas','wa_destinatarios','wa_envios','wa_mensagens','wa_webhook_eventos'] loop
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+  -- só estas aceitam escrita direta do app (sempre filtrada pelo RLS e pelos gatilhos de guarda)
+  foreach t in array array['wa_operadores','wa_contatos','wa_grupos','wa_grupo_membros','wa_modelos','wa_campanhas'] loop
+    execute format('grant insert, update, delete on public.%I to authenticated', t);
+  end loop;
+  grant update on public.wa_config to authenticated;
+  grant usage, select on all sequences in schema public to service_role;
+end $$;
+
 -- ===================================================================== Permissões de execução
 do $$
 declare f text;
