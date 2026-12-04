@@ -28,6 +28,7 @@ import { Route as ComunidadeRouteImport } from './routes/comunidade'
 import { Route as ConsultasRouteImport } from './routes/consultas'
 import { Route as CuponsRouteImport } from './routes/cupons'
 import { Route as DiarioRouteImport } from './routes/diario'
+import { Route as DisparosRouteImport } from './routes/disparos'
 import { Route as DocumentosRouteImport } from './routes/documentos'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as EscolaInclusivaRouteImport } from './routes/escola-inclusiva'
@@ -146,6 +147,11 @@ const CuponsRoute = CuponsRouteImport.update({
 const DiarioRoute = DiarioRouteImport.update({
   id: '/diario',
   path: '/diario',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DisparosRoute = DisparosRouteImport.update({
+  id: '/disparos',
+  path: '/disparos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocumentosRoute = DocumentosRouteImport.update({
@@ -289,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/consultas': typeof ConsultasRoute
   '/cupons': typeof CuponsRoute
   '/diario': typeof DiarioRoute
+  '/disparos': typeof DisparosRoute
   '/documentos': typeof DocumentosRoute
   '/entrar': typeof EntrarRoute
   '/escola-inclusiva': typeof EscolaInclusivaRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/consultas': typeof ConsultasRoute
   '/cupons': typeof CuponsRoute
   '/diario': typeof DiarioRoute
+  '/disparos': typeof DisparosRoute
   '/documentos': typeof DocumentosRoute
   '/entrar': typeof EntrarRoute
   '/escola-inclusiva': typeof EscolaInclusivaRoute
@@ -380,6 +388,7 @@ export interface FileRoutesById {
   '/consultas': typeof ConsultasRoute
   '/cupons': typeof CuponsRoute
   '/diario': typeof DiarioRoute
+  '/disparos': typeof DisparosRoute
   '/documentos': typeof DocumentosRoute
   '/entrar': typeof EntrarRoute
   '/escola-inclusiva': typeof EscolaInclusivaRoute
@@ -427,6 +436,7 @@ export interface FileRouteTypes {
     | '/consultas'
     | '/cupons'
     | '/diario'
+    | '/disparos'
     | '/documentos'
     | '/entrar'
     | '/escola-inclusiva'
@@ -472,6 +482,7 @@ export interface FileRouteTypes {
     | '/consultas'
     | '/cupons'
     | '/diario'
+    | '/disparos'
     | '/documentos'
     | '/entrar'
     | '/escola-inclusiva'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
     | '/consultas'
     | '/cupons'
     | '/diario'
+    | '/disparos'
     | '/documentos'
     | '/entrar'
     | '/escola-inclusiva'
@@ -563,6 +575,7 @@ export interface RootRouteChildren {
   ConsultasRoute: typeof ConsultasRoute
   CuponsRoute: typeof CuponsRoute
   DiarioRoute: typeof DiarioRoute
+  DisparosRoute: typeof DisparosRoute
   DocumentosRoute: typeof DocumentosRoute
   EntrarRoute: typeof EntrarRoute
   EscolaInclusivaRoute: typeof EscolaInclusivaRoute
@@ -722,6 +735,13 @@ declare module '@tanstack/react-router' {
       path: '/diario'
       fullPath: '/diario'
       preLoaderRoute: typeof DiarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/disparos': {
+      id: '/disparos'
+      path: '/disparos'
+      fullPath: '/disparos'
+      preLoaderRoute: typeof DisparosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/documentos': {
@@ -915,6 +935,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConsultasRoute: ConsultasRoute,
   CuponsRoute: CuponsRoute,
   DiarioRoute: DiarioRoute,
+  DisparosRoute: DisparosRoute,
   DocumentosRoute: DocumentosRoute,
   EntrarRoute: EntrarRoute,
   EscolaInclusivaRoute: EscolaInclusivaRoute,

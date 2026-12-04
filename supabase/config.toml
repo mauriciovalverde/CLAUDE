@@ -1,0 +1,7 @@
+# Edge Functions da Central de Disparos WhatsApp.
+# A autenticação é feita dentro de cada função (assinatura da Meta no webhook; login da equipe ou segredo do agendador na wa-api).
+[functions.wa-webhook]
+verify_jwt = false
+
+[functions.wa-api]
+verify_jwt = false
