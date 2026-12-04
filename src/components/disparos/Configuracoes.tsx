@@ -2,16 +2,14 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, CircleDashed, Copy, PlugZap, Save, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Aviso, Btn, Campo, Card, Carregando, Chip, inputCls, textareaCls } from "@/components/app/kit";
-import { useAuth } from "@/lib/auth";
 import { fDataHora } from "@/lib/br";
-import { FUSOS, db, nivelLabel, waApi } from "@/lib/disparos";
+import { FUSOS, db, waApi } from "@/lib/disparos";
 import { useCentral } from "./ui";
 
 type Status = { credenciais?: Record<string, boolean>; conectado_em?: string | null; webhook?: string; erro?: string; naoInstalada?: boolean };
 
 export function Configuracoes() {
-  const { isAdmin } = useAuth();
-  const { nivel, recarregarStatus } = useCentral();
+  const { nivel, dono, recarregarStatus } = useCentral();
   const [cfg, setCfg] = useState<any | null>(null);
   const [st, setSt] = useState<Status | null>(null);
   const [testando, setTestando] = useState(false);
@@ -81,8 +79,8 @@ export function Configuracoes() {
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-display text-xl font-bold">Parâmetros</h2>
-        {!isAdmin && <Aviso>Somente administradores alteram estes dados.</Aviso>}
-        <fieldset disabled={!isAdmin} className="grid gap-3 sm:grid-cols-2">
+        {!dono && <Aviso>Somente o dono da Central altera estes dados.</Aviso>}
+        <fieldset disabled={!dono} className="grid gap-3 sm:grid-cols-2">
           <Campo id="w-p" label="Phone Number ID"><input id="w-p" className={inputCls} inputMode="numeric" value={cfg.phone_number_id ?? ""} onChange={(e) => setCfg({ ...cfg, phone_number_id: e.target.value.replace(/\D/g, "") })} /></Campo>
           <Campo id="w-w" label="WABA ID"><input id="w-w" className={inputCls} inputMode="numeric" value={cfg.waba_id ?? ""} onChange={(e) => setCfg({ ...cfg, waba_id: e.target.value.replace(/\D/g, "") })} /></Campo>
           <Campo id="w-v" label="Versão da Graph API" dica="Ex.: v21.0"><input id="w-v" className={inputCls} value={cfg.api_versao} onChange={(e) => setCfg({ ...cfg, api_versao: e.target.value })} /></Campo>
@@ -96,42 +94,44 @@ export function Configuracoes() {
           <Campo id="w-s" label="Palavras de descadastro" dica="Separadas por vírgula; sem diferença de acento ou maiúsculas"><input id="w-s" className={inputCls} value={cfg.palavras_saida} onChange={(e) => setCfg({ ...cfg, palavras_saida: e.target.value })} /></Campo>
           <Campo id="w-sm" label="Resposta automática ao descadastro"><textarea id="w-sm" className={textareaCls} value={cfg.mensagem_saida} onChange={(e) => setCfg({ ...cfg, mensagem_saida: e.target.value })} /></Campo>
         </fieldset>
-        {isAdmin && <Btn className="self-start" onClick={salvar}><Save className="h-4 w-4" /> Salvar</Btn>}
+        {dono && <Btn className="self-start" onClick={salvar}><Save className="h-4 w-4" /> Salvar</Btn>}
         <p className="text-xs text-muted-foreground">Trocar o Phone Number ID, o WABA ou a versão da API exige um novo teste de conexão antes de enviar.</p>
       </Card>
 
-      {isAdmin && <Operadores />}
+      {dono && <Operadores />}
       <Guia />
     </div>
   );
 }
 
 function Operadores() {
-  const [lista, setLista] = useState<{ id: string; nome: string; email: string; admin: boolean; nivel: string | null }[] | null>(null);
+  const [lista, setLista] = useState<{ id: string; nome: string; email: string; nivel: string | null }[] | null>(null);
   const carregar = async () => {
     const [r, p, o] = await Promise.all([db.from("user_roles").select("user_id,role").in("role", ["admin", "equipe"]), db.from("perfis").select("id,nome_chamada,email"), db.from("wa_operadores").select("*")]);
-    const ids = [...new Set((r.data ?? []).map((x: any) => x.user_id))] as string[];
+    const ids = [...new Set([...(r.data ?? []).map((x: any) => x.user_id), ...(o.data ?? []).map((x: any) => x.user_id)])] as string[];
     setLista(ids.map((id) => {
       const pf = (p.data ?? []).find((x: any) => x.id === id);
-      return { id, nome: pf?.nome_chamada ?? "—", email: pf?.email ?? "", admin: (r.data ?? []).some((x: any) => x.user_id === id && x.role === "admin"), nivel: (o.data ?? []).find((x: any) => x.user_id === id)?.nivel ?? null };
-    }));
+      return { id, nome: pf?.nome_chamada ?? "—", email: pf?.email ?? "", nivel: (o.data ?? []).find((x: any) => x.user_id === id)?.nivel ?? null };
+    }).sort((a, b) => Number(b.nivel === "dono") - Number(a.nivel === "dono") || Number(!!b.nivel) - Number(!!a.nivel)));
   };
   useEffect(() => { carregar(); }, []);
   async function mudar(id: string, nivel: string) {
     const { data: u } = await db.auth.getUser();
-    const { error } = await db.from("wa_operadores").upsert({ user_id: id, nivel, atualizado_por: u.user?.id, atualizado_em: new Date().toISOString() });
-    error ? toast.error(error.message) : (toast.success("Permissão atualizada."), carregar());
+    const { error } = nivel === "nenhum"
+      ? await db.from("wa_operadores").delete().eq("user_id", id)
+      : await db.from("wa_operadores").upsert({ user_id: id, nivel, atualizado_por: u.user?.id, atualizado_em: new Date().toISOString() });
+    error ? toast.error(error.message) : (toast.success(nivel === "nenhum" ? "Acesso retirado." : "Acesso atualizado."), carregar());
   }
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="font-display text-xl font-bold">Quem pode fazer o quê</h2>
-      <p className="text-sm text-muted-foreground">Leitura: só consulta. Editor: contatos, grupos, modelos e rascunhos. Disparo: também confirma, cancela, reagenda e reenvia campanhas. Administradores têm acesso total.</p>
+      <h2 className="font-display text-xl font-bold">Quem pode ver a Central</h2>
+      <p className="text-sm text-muted-foreground">A Central é privada: só você (dono) e quem você liberar aqui têm acesso — nem outros administradores a veem. Leitura: só consulta. Editor: contatos, grupos, modelos e rascunhos. Disparo: também confirma, cancela, reagenda e reenvia campanhas. Toda mudança fica na auditoria.</p>
       {!lista ? <Carregando /> : lista.map((u) => (
         <div key={u.id} className="flex flex-wrap items-center gap-2 border-t border-border pt-2 text-sm">
           <span className="min-w-0 flex-1"><b>{u.nome}</b> <span className="text-muted-foreground">{u.email}</span></span>
-          {u.admin ? <Chip tom="blue">Administrador · {nivelLabel(3)}</Chip> : (
-            <select className={`${inputCls} min-h-10 w-auto`} value={u.nivel ?? "editor"} onChange={(e) => mudar(u.id, e.target.value)} aria-label={`Nível de ${u.nome}`}>
-              <option value="leitura">Leitura</option><option value="editor">Editor</option><option value="disparo">Disparo</option>
+          {u.nivel === "dono" ? <Chip tom="blue">Dono · acesso total</Chip> : (
+            <select className={`${inputCls} min-h-10 w-auto`} value={u.nivel ?? "nenhum"} onChange={(e) => mudar(u.id, e.target.value)} aria-label={`Acesso de ${u.nome}`}>
+              <option value="nenhum">Sem acesso</option><option value="leitura">Leitura</option><option value="editor">Editor</option><option value="disparo">Disparo</option>
             </select>
           )}
         </div>

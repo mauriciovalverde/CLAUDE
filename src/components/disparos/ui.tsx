@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { Opcoes } from "@/lib/disparos";
 
 /** Nível de acesso do usuário na Central (1 leitura, 2 editor, 3 disparo) + dados comuns. */
-export type CtxCentral = { nivel: number; conectado: boolean; fuso: string; moeda: string; precos: Record<string, number>; ir: (secao: string, extra?: Record<string, string>) => void; recarregarStatus: () => void };
+export type CtxCentral = { nivel: number; dono: boolean; conectado: boolean; fuso: string; moeda: string; precos: Record<string, number>; ir: (secao: string, extra?: Record<string, string>) => void; recarregarStatus: () => void };
 export const Central = createContext<CtxCentral | null>(null);
 export function useCentral() {
   const c = useContext(Central);

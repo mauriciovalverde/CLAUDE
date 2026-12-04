@@ -3,9 +3,9 @@
 -- campanhas com modelos aprovados pela Meta, agendamento, fila de envio, webhooks de status, descadastro e auditoria.
 --
 -- Segurança:
---  * Tudo protegido por RLS. Só a equipe (is_staff) enxerga; o nível de cada pessoa da equipe fica em wa_operadores:
+--  * Tudo protegido por RLS. Só quem está em wa_operadores enxerga (acesso por convite do dono); o nível fica em wa_operadores:
 --      leitura (1) = só vê · editor (2) = contatos, grupos, modelos e rascunhos · disparo (3) = confirma, cancela e reenvia.
---    Administradores têm sempre nível 3. Equipe sem registro em wa_operadores = editor.
+--    dono (3) = você: único que concede acesso, altera configurações e lê os webhooks. Administradores NÃO têm acesso automático.
 --  * O token da Meta NUNCA fica no banco nem no navegador: fica nos segredos das Edge Functions (WHATSAPP_TOKEN).
 --  * Envio só para contato com consentimento "autorizado"; checado ao confirmar a campanha E de novo na hora do envio.
 --  * Quem pede para sair (SAIR/PARAR/STOP...) vira "revogado" e entra na lista de supressão (hash do telefone),
@@ -61,25 +61,32 @@ $$;
 -- ===================================================================== Permissões
 create table if not exists public.wa_operadores (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  nivel text not null default 'editor' check (nivel in ('leitura','editor','disparo')),
+  nivel text not null default 'editor',
   atualizado_por uuid references auth.users(id),
   atualizado_em timestamptz not null default now()
 );
+alter table public.wa_operadores drop constraint if exists wa_operadores_nivel_check;
+alter table public.wa_operadores add constraint wa_operadores_nivel_check check (nivel in ('leitura','editor','disparo','dono'));
 alter table public.wa_operadores enable row level security;
 
+-- Acesso só por convite: quem não está em wa_operadores não vê nada (nem administradores).
+-- O dono é cadastrado uma única vez pelo SQL Editor (veja docs/DISPAROS-WHATSAPP.md) e é o único que concede acesso.
+create or replace function public.wa_e_dono(_uid uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select _uid is not null and exists (select 1 from public.wa_operadores o where o.user_id = _uid and o.nivel = 'dono')
+$$;
+
 create or replace function public.wa_nivel(_uid uuid) returns int language sql stable security definer set search_path = public as $$
-  select case
-    when _uid is null then 0
-    when public.has_role(_uid, 'admin') then 3
-    when not public.is_staff(_uid) then 0
-    else coalesce((select case o.nivel when 'leitura' then 1 when 'editor' then 2 else 3 end from public.wa_operadores o where o.user_id = _uid), 2)
-  end
+  select coalesce((select case o.nivel when 'leitura' then 1 when 'editor' then 2 else 3 end from public.wa_operadores o where o.user_id = _uid), 0)
 $$;
 
 drop policy if exists "wa_op: equipe vê" on public.wa_operadores;
 create policy "wa_op: equipe vê" on public.wa_operadores for select using (public.wa_nivel(auth.uid()) >= 1);
 drop policy if exists "wa_op: admin gerencia" on public.wa_operadores;
-create policy "wa_op: admin gerencia" on public.wa_operadores for all using (public.has_role(auth.uid(), 'admin')) with check (public.has_role(auth.uid(), 'admin'));
+drop policy if exists "wa_op: dono gerencia" on public.wa_operadores;
+-- O dono concede e retira acessos, mas não cria outro dono nem mexe em quem é dono.
+create policy "wa_op: dono gerencia" on public.wa_operadores for all
+  using (public.wa_e_dono(auth.uid()) and nivel <> 'dono')
+  with check (public.wa_e_dono(auth.uid()) and nivel <> 'dono');
 
 -- ===================================================================== Auditoria
 create table if not exists public.wa_auditoria (
@@ -109,6 +116,20 @@ begin
     raise exception 'Sem permissão para esta ação na Central de Disparos.' using errcode = '42501';
   end if;
 end $$;
+
+-- Quem ganhou ou perdeu acesso fica na auditoria.
+create or replace function public._wa_op_auditar() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    perform public.wa_auditar('acesso_removido', 'operador', old.user_id::text, jsonb_build_object('nivel', old.nivel));
+    return old;
+  end if;
+  perform public.wa_auditar(case when tg_op = 'INSERT' then 'acesso_concedido' else 'acesso_alterado' end, 'operador', new.user_id::text,
+    jsonb_build_object('nivel', new.nivel, 'antes', case when tg_op = 'UPDATE' then old.nivel end));
+  return new;
+end $$;
+drop trigger if exists wa_op_auditar on public.wa_operadores;
+create trigger wa_op_auditar after insert or update or delete on public.wa_operadores for each row execute function public._wa_op_auditar();
 
 -- ===================================================================== Configuração (sem segredos)
 create table if not exists public.wa_config (
@@ -140,7 +161,8 @@ alter table public.wa_config enable row level security;
 drop policy if exists "wa_cfg: equipe lê" on public.wa_config;
 create policy "wa_cfg: equipe lê" on public.wa_config for select using (public.wa_nivel(auth.uid()) >= 1);
 drop policy if exists "wa_cfg: admin altera" on public.wa_config;
-create policy "wa_cfg: admin altera" on public.wa_config for update using (public.has_role(auth.uid(), 'admin')) with check (public.has_role(auth.uid(), 'admin'));
+drop policy if exists "wa_cfg: dono altera" on public.wa_config;
+create policy "wa_cfg: dono altera" on public.wa_config for update using (public.wa_e_dono(auth.uid())) with check (public.wa_e_dono(auth.uid()));
 
 create or replace function public._wa_cfg_guarda() returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -520,7 +542,8 @@ create table if not exists public.wa_webhook_eventos (
 );
 alter table public.wa_webhook_eventos enable row level security;
 drop policy if exists "wa_wh: admin lê" on public.wa_webhook_eventos;
-create policy "wa_wh: admin lê" on public.wa_webhook_eventos for select using (public.has_role(auth.uid(), 'admin'));
+drop policy if exists "wa_wh: dono lê" on public.wa_webhook_eventos;
+create policy "wa_wh: dono lê" on public.wa_webhook_eventos for select using (public.wa_e_dono(auth.uid()));
 revoke insert, update, delete on public.wa_webhook_eventos from authenticated, anon;
 
 -- Arquivos de mídia das campanhas: leitura pública (a Meta precisa baixar pelo link), gravação só da equipe.
@@ -1230,7 +1253,7 @@ begin
     'wa_contar_publico(jsonb)','wa_importar_contatos(jsonb,jsonb)','wa_acao_em_massa(uuid[],jsonb,jsonb)','wa_possiveis_duplicados()','wa_mesclar_contatos(uuid,uuid)',
     'wa_registrar_consentimento(uuid,text,text,text)','wa_grupos_automaticos(text,text)','wa_duplicar_grupo(uuid,text)','wa_confirmar_campanha(uuid,timestamptz)',
     'wa_cancelar_campanha(uuid)','wa_reagendar_campanha(uuid,timestamptz)','wa_pausar_campanha(uuid,boolean)','wa_reenviar_falhas(uuid)',
-    'wa_stats_central()','wa_relatorio_campanhas(date,date)','wa_nivel(uuid)','wa_exigir(integer,text)','wa_preco(text)'] loop
+    'wa_stats_central()','wa_relatorio_campanhas(date,date)','wa_nivel(uuid)','wa_e_dono(uuid)','wa_exigir(integer,text)','wa_preco(text)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated, service_role', f);
   end loop;

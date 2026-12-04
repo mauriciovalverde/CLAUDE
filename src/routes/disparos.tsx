@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  BarChart3, CalendarClock, ClipboardList, FileText, FolderKanban, History, LayoutDashboard, Megaphone, PlugZap, Send, Users,
+  BarChart3, CalendarClock, FileText, FolderKanban, History, LayoutDashboard, PlugZap, Send, Users,
 } from "lucide-react";
 import { AppShell } from "@/components/app/AppShell";
-import { Aviso, Carregando, PageHeader, Vazio } from "@/components/app/kit";
+import { Aviso, Carregando, PageHeader } from "@/components/app/kit";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { db, nivelLabel, waApi } from "@/lib/disparos";
@@ -40,23 +40,27 @@ export const Route = createFileRoute("/disparos")({
 });
 
 function CentralDisparos() {
-  const { ready, user, isStaff } = useAuth();
+  const { ready, user } = useAuth();
   const busca = Route.useSearch();
   const nav = useNavigate();
   const [nivel, setNivel] = useState<number | null>(null);
-  const [semBanco, setSemBanco] = useState(false);
   const [cfg, setCfg] = useState<any>(null);
   const [cron, setCron] = useState(false);
   const [fila, setFila] = useState(0);
 
+  const [dono, setDono] = useState(false);
   useEffect(() => {
     if (!ready) return;
-    if (!isStaff) { db.rpc("registrar_tentativa_negada", { _recurso: "central_disparos" }).then(() => {}); nav({ to: "/inicio" }); return; }
-    db.rpc("wa_nivel", { _uid: user!.id }).then(({ data, error }: any) => {
-      if (error) { setSemBanco(true); setNivel(0); return; }
-      setNivel(Number(data ?? 0));
+    const negar = () => { db.rpc("registrar_tentativa_negada", { _recurso: "central_disparos" }).then(() => {}); nav({ to: "/inicio", replace: true }); };
+    if (!user) return;
+    // Acesso só por convite do dono: sem registro em wa_operadores (ou sem o banco instalado), a pessoa volta ao início.
+    Promise.all([db.rpc("wa_nivel", { _uid: user.id }), db.rpc("wa_e_dono", { _uid: user.id })]).then(([n, d]: any[]) => {
+      const nv = n.error ? 0 : Number(n.data ?? 0);
+      setDono(!d.error && !!d.data);
+      setNivel(nv);
+      if (nv < 1) negar();
     });
-  }, [ready, isStaff, user, nav]);
+  }, [ready, user, nav]);
 
   const recarregarStatus = useCallback(() => {
     db.from("wa_config").select("*").eq("id", 1).maybeSingle().then(({ data }: any) => setCfg(data ?? {}));
@@ -85,18 +89,12 @@ function CentralDisparos() {
   }, [nav]);
 
   const ctx: CtxCentral | null = useMemo(() => cfg && nivel ? {
-    nivel, conectado, fuso: cfg.fuso ?? "America/Bahia", moeda: cfg.moeda ?? "USD",
+    nivel, dono, conectado, fuso: cfg.fuso ?? "America/Bahia", moeda: cfg.moeda ?? "USD",
     precos: { MARKETING: Number(cfg.custo_marketing ?? 0), UTILITY: Number(cfg.custo_utilidade ?? 0), AUTHENTICATION: Number(cfg.custo_autenticacao ?? 0) },
     ir, recarregarStatus,
-  } : null, [cfg, nivel, conectado, ir, recarregarStatus]);
+  } : null, [cfg, nivel, dono, conectado, ir, recarregarStatus]);
 
-  if (!ready || nivel === null) return <Carregando />;
-  if (!isStaff) return <Vazio icon={Megaphone} titulo="Acesso restrito" texto="A Central de Disparos é só para a equipe autorizada." />;
-  if (semBanco) return (
-    <Vazio icon={ClipboardList} titulo="Banco de dados ainda não preparado" texto="Peça a um administrador para executar o script docs/sql/disparos-whatsapp.sql no Supabase. O passo a passo está em docs/DISPAROS-WHATSAPP.md." />
-  );
-  if (nivel < 1) return <Vazio icon={Megaphone} titulo="Sem permissão" texto="Seu usuário não tem acesso à Central de Disparos. Fale com um administrador." />;
-  if (!ctx) return <Carregando />;
+  if (!ready || nivel === null || nivel < 1 || !ctx) return <Carregando />;
 
   const secoes = SECOES.filter((s) => nivel >= s.min);
   const atual = secoes.find((s) => s.k === busca.secao)?.k ?? "painel";
@@ -104,7 +102,7 @@ function CentralDisparos() {
   return (
     <Central.Provider value={ctx}>
       <div className="flex flex-col gap-4">
-        <PageHeader title="CENTRAL DE" highlight="DISPAROS" subtitle={`WhatsApp oficial (Cloud API) · seu nível: ${nivelLabel(nivel)}`} back={{ to: "/admin", label: "Painel" }} />
+        <PageHeader title="CENTRAL DE" highlight="DISPAROS" subtitle={`WhatsApp oficial (Cloud API) · seu nível: ${dono ? "Dono" : nivelLabel(nivel)}`} back={{ to: "/admin", label: "Painel" }} />
         {!conectado && (
           <Aviso tom="amber">
             <b>O envio depende da conexão oficial com o WhatsApp Business.</b> Enquanto ela não estiver ativa, você pode cadastrar contatos, organizar grupos, criar modelos e preparar campanhas; nada é enviado.{" "}

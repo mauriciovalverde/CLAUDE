@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { Carregando, PageHeader, Vazio } from "@/components/app/kit";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/dados";
+import { useAcessoDisparos } from "@/lib/disparos";
 import { cn } from "@/lib/utils";
 import { Painel } from "@/components/admin/Painel";
 import { Cadastros } from "@/components/admin/Cadastros";
@@ -45,7 +46,8 @@ export const Route = createFileRoute("/admin")({
 });
 
 function Admin() {
-  const { ready, isStaff, isAdmin, sair } = useAuth();
+  const { ready, user, isStaff, isAdmin, sair } = useAuth();
+  const acessoDisparos = useAcessoDisparos(isStaff ? user?.id : null);
   const [mfa, setMfa] = useState<boolean | null>(null);
   useEffect(() => { if (isAdmin) precisaSegundaEtapa().then(setMfa); else setMfa(false); }, [isAdmin]);
   const { aba = "painel" } = Route.useSearch();
@@ -73,11 +75,10 @@ function Admin() {
       {atual === "impacto" && <Impacto />}
       {atual === "cadastros" && <Cadastros />}
       {atual === "comunicados" && <>
-        <Link to="/disparos" className="flex items-center gap-4 rounded-3xl bg-gradient-to-r from-navy to-primary p-5 text-white shadow-float">
+        {acessoDisparos > 0 && <Link to="/disparos" className="flex items-center gap-4 rounded-3xl bg-gradient-to-r from-navy to-primary p-5 text-white shadow-float">
           <Send className="h-9 w-9 shrink-0" />
           <span className="flex-1"><b className="block font-display text-xl">CENTRAL DE DISPAROS — WhatsApp</b><span className="text-sm text-white/85">Contatos, grupos de disparo, campanhas, agendamentos e relatórios pela API oficial.</span></span>
-        </Link>
-        <p className="text-sm text-muted-foreground">Abaixo: avisos dentro do aplicativo para as famílias cadastradas.</p>
+        </Link>}
         <Comunicados />
       </>}
       {atual === "teleconsultas" && <Teleconsultas />}

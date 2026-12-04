@@ -13,10 +13,48 @@ end $$;
 grant execute on function public.t_como(text) to anon, authenticated, service_role;
 
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a','a@x'),('00000000-0000-0000-0000-00000000000e','e@x'),
- ('00000000-0000-0000-0000-00000000000f','f@x'),('00000000-0000-0000-0000-00000000000b','l@x'),('00000000-0000-0000-0000-00000000000d','d@x');
+ ('00000000-0000-0000-0000-00000000000f','f@x'),('00000000-0000-0000-0000-00000000000b','l@x'),('00000000-0000-0000-0000-00000000000d','d@x'),('00000000-0000-0000-0000-00000000000c','c@x');
 insert into public.user_roles values ('00000000-0000-0000-0000-00000000000a','admin'),('00000000-0000-0000-0000-00000000000e','equipe'),
- ('00000000-0000-0000-0000-00000000000b','equipe'),('00000000-0000-0000-0000-00000000000d','equipe'),('00000000-0000-0000-0000-00000000000f','familia');
-insert into public.wa_operadores(user_id, nivel) values ('00000000-0000-0000-0000-00000000000b','leitura'),('00000000-0000-0000-0000-00000000000d','disparo');
+ ('00000000-0000-0000-0000-00000000000b','equipe'),('00000000-0000-0000-0000-00000000000d','equipe'),('00000000-0000-0000-0000-00000000000f','familia'),('00000000-0000-0000-0000-00000000000c','admin');
+-- Acesso só por convite: A é o dono (cadastrado pelo SQL Editor); C é outro administrador SEM acesso.
+insert into public.wa_operadores(user_id, nivel) values ('00000000-0000-0000-0000-00000000000a','dono'),('00000000-0000-0000-0000-00000000000e','editor'),
+ ('00000000-0000-0000-0000-00000000000b','leitura'),('00000000-0000-0000-0000-00000000000d','disparo');
+
+-- ---------------------------------------------------------------- só quem foi convidado enxerga
+select t_ok(wa_nivel('00000000-0000-0000-0000-00000000000a') = 3 and wa_e_dono('00000000-0000-0000-0000-00000000000a'), 'dono tem acesso total');
+select t_ok(wa_nivel('00000000-0000-0000-0000-00000000000c') = 0, 'outro administrador sem convite não tem acesso');
+select t_ok(wa_nivel('00000000-0000-0000-0000-00000000000f') = 0, 'família não tem acesso');
+select t_como('00000000-0000-0000-0000-00000000000c');
+do $$ begin
+  perform t_ok(not exists (select 1 from public.wa_config), 'outro administrador não lê a configuração');
+  perform t_ok(not exists (select 1 from public.wa_operadores), 'outro administrador não vê quem tem acesso');
+  begin insert into public.wa_operadores(user_id, nivel) values ('00000000-0000-0000-0000-00000000000c', 'disparo'); perform t_ok(false, 'outro administrador não se dá acesso');
+  exception when others then perform t_ok(true, 'outro administrador não se dá acesso'); end;
+  begin perform public.wa_stats_central(); perform t_ok(false, 'outro administrador não abre o painel');
+  exception when others then perform t_ok(true, 'outro administrador não abre o painel'); end;
+end $$;
+reset role;
+select t_como('00000000-0000-0000-0000-00000000000d');
+do $$ begin
+  begin insert into public.wa_operadores(user_id, nivel) values ('00000000-0000-0000-0000-00000000000c', 'leitura'); perform t_ok(false, 'nível disparo não concede acesso');
+  exception when others then perform t_ok(true, 'nível disparo não concede acesso'); end;
+  update public.wa_config set lote_por_execucao = 7 where id = 1;
+  perform t_ok((select lote_por_execucao from public.wa_config) <> 7, 'nível disparo não altera configuração');
+end $$;
+reset role;
+select t_como('00000000-0000-0000-0000-00000000000a');
+do $$ begin
+  insert into public.wa_operadores(user_id, nivel) values ('00000000-0000-0000-0000-00000000000c', 'leitura');
+  perform t_ok(public.wa_nivel('00000000-0000-0000-0000-00000000000c') = 1, 'dono concede acesso');
+  perform t_ok(exists (select 1 from public.wa_auditoria where acao = 'acesso_concedido' and entidade_id = '00000000-0000-0000-0000-00000000000c'), 'concessão de acesso auditada');
+  delete from public.wa_operadores where user_id = '00000000-0000-0000-0000-00000000000c';
+  perform t_ok(public.wa_nivel('00000000-0000-0000-0000-00000000000c') = 0, 'dono retira acesso');
+  begin insert into public.wa_operadores(user_id, nivel) values ('00000000-0000-0000-0000-00000000000c', 'dono'); perform t_ok(false, 'dono não cria outro dono pelo app');
+  exception when others then perform t_ok(true, 'dono não cria outro dono pelo app'); end;
+  delete from public.wa_operadores where user_id = '00000000-0000-0000-0000-00000000000a';
+  perform t_ok(public.wa_e_dono('00000000-0000-0000-0000-00000000000a'), 'dono não se remove sem querer');
+end $$;
+reset role;
 
 -- ---------------------------------------------------------------- normalização de telefone
 select t_ok(wa_normalizar_telefone('(73) 99123-4567') = '5573991234567', 'telefone celular com DDD vira 55+DDD+número');

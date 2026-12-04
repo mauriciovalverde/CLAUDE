@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Btn, Logo, Modal } from "./kit";
 import { ocorrencias, type Ev } from "@/lib/agenda";
+import { useAcessoDisparos } from "@/lib/disparos";
 
 const db = supabase as any;
 
@@ -173,6 +174,7 @@ export function AppShell({ children, largo = false }: { children: ReactNode; lar
   const nav = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   useLembretes(familia?.id);
+  const acessoDisparos = useAcessoDisparos(isStaff ? user?.id : null);
 
   useEffect(() => {
     if (!ready) return;
@@ -217,7 +219,7 @@ export function AppShell({ children, largo = false }: { children: ReactNode; lar
             <LayoutDashboard className="h-5 w-5" /> Painel administrativo
           </Link>
         )}
-        {isStaff && (
+        {acessoDisparos > 0 && (
           <Link to="/disparos" className={cn("tap flex items-center gap-3 rounded-xl px-3 font-semibold", ativo("/disparos") ? "bg-primary-soft text-primary" : "text-navy hover:bg-muted")}>
             <Send className="h-5 w-5" /> Central de Disparos
           </Link>

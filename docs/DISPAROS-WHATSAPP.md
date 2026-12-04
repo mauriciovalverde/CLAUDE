@@ -1,6 +1,6 @@
 # Central de Disparos — WhatsApp (API oficial)
 
-Módulo da equipe em **`/disparos`** (link na barra lateral, “Central de Disparos”, e na aba **Disparos** do Painel administrativo).
+Módulo **privado** em **`/disparos`**: só o **dono** e quem ele liberar enxergam (nem outros administradores). Para quem tem acesso aparece o link “Central de Disparos” na barra lateral e um atalho na aba **Disparos** do Painel administrativo; para os demais, o link não existe e o endereço volta para o Início.
 Os envios usam somente a **WhatsApp Business Cloud API** da Meta. O módulo **não** automatiza o WhatsApp Web,
 **não** simula cliques, **não** importa participantes de grupos do WhatsApp e **não** tem meios de contornar bloqueios.
 
@@ -22,7 +22,7 @@ que o envio depende da conexão. Nada sai da fila enquanto o token não estiver 
 | Configurações do WhatsApp | Phone Number ID, WABA, versão da API, fuso, lote, tentativas, tabela de preços, palavras de descadastro; status dos segredos; URL do webhook; teste de conexão; níveis de acesso da equipe; passo a passo da Meta. |
 
 ### Regras de segurança (aplicadas no banco, não só na tela)
-- **Acesso:** apenas equipe/admin. Níveis em `wa_operadores`: **leitura** (consulta), **editor** (contatos, grupos, modelos, rascunhos), **disparo** (confirma, cancela, reagenda, reenvia). Admin sempre tem nível de disparo; equipe sem registro é editor.
+- **Acesso só por convite:** ninguém tem acesso automático, nem administradores. Níveis em `wa_operadores`: **dono** (acesso total; único que concede/retira acesso, altera configurações e lê os webhooks), **disparo** (confirma, cancela, reagenda, reenvia), **editor** (contatos, grupos, modelos, rascunhos), **leitura** (consulta). O dono não pode ser criado nem removido pelo aplicativo, só pelo SQL Editor. Concessões e retiradas de acesso ficam na auditoria.
 - **Consentimento (LGPD):** só recebe quem está “autorizado” com origem registrada. Pendentes, negados e descadastrados são **bloqueados automaticamente** e aparecem como “bloqueado” com o motivo. Reativar um descadastrado exige evidência escrita. Todo o histórico de consentimento fica em `wa_consentimentos`.
 - **Descadastro:** resposta com palavra de saída (“sair”, “parar”…) ou o erro 131050 da Meta (pessoa parou de receber marketing) descadastra na hora, coloca o telefone (em hash) na lista de supressão e responde com a confirmação se a janela de 24 h estiver aberta. Exclusão de contato anonimiza o histórico.
 - **Sem duplicidade:** cada telefone entra uma única vez por campanha (restrição única no banco).
@@ -41,6 +41,13 @@ que o envio depende da conexão. Nada sai da fila enquanto o token não estiver 
 ## Instalação (Lovable Cloud / Supabase)
 
 1. **Banco:** no SQL Editor, rode `docs/sql/disparos-whatsapp.sql` (pode ser rodado de novo; é idempotente). Cria tabelas, RLS, funções, o bucket `wa-midia` e as permissões.
+   Em seguida, cadastre-se como **dono** (troque pelo e-mail com que você entra no AMPARO):
+   ```sql
+   insert into public.wa_operadores (user_id, nivel)
+   select id, 'dono' from auth.users where email = 'SEU-EMAIL-AQUI'
+   on conflict (user_id) do update set nivel = 'dono';
+   ```
+   Sem esse passo ninguém vê a Central.
 2. **Funções do servidor:** publique `supabase/functions/wa-api` e `supabase/functions/wa-webhook` (com `supabase functions deploy wa-api` e `supabase functions deploy wa-webhook`, ou pedindo ao Lovable). Ambas com `verify_jwt = false` (já em `supabase/config.toml`): a `wa-api` valida o usuário por conta própria e a `wa-webhook` é chamada pela Meta.
 3. **Segredos** (Edge Functions → Secrets):
    - `WHATSAPP_TOKEN`: token permanente de usuário do sistema com `whatsapp_business_messaging` e `whatsapp_business_management`;
@@ -53,7 +60,7 @@ que o envio depende da conexão. Nada sai da fila enquanto o token não estiver 
 
 ## Testes
 
-- **Banco:** `docs/sql/testes/disparos-whatsapp.test.sql` (78 verificações) roda num Postgres 16 com `docs/sql/testes/supabase-stub.sql` (simula `auth`, papéis e `storage`). Resultado em 04/12/2026: **78 de 78 OK**. Cobre normalização de telefones (incluindo internacionais), RLS por nível, importação, filtros, grupos, duplicados e mesclagem, bloqueio sem consentimento, guarda de modelos, ciclo da campanha, fila, webhooks (status, respostas, descadastro, 131050), estado incerto, reenvio, cancelamento, janela de 24 h, anonimização, estatísticas, auditoria e configuração.
+- **Banco:** `docs/sql/testes/disparos-whatsapp.test.sql` (78 verificações) roda num Postgres 16 com `docs/sql/testes/supabase-stub.sql` (simula `auth`, papéis e `storage`). Resultado em 04/12/2026: **92 de 92 OK**. Cobre acesso só por convite (outro administrador sem acesso não lê nada, não se dá acesso e não abre o painel; só o dono concede e retira acesso, não cria outro dono e não se remove; concessão auditada), normalização de telefones (incluindo internacionais), RLS por nível, importação, filtros, grupos, duplicados e mesclagem, bloqueio sem consentimento, guarda de modelos, ciclo da campanha, fila, webhooks (status, respostas, descadastro, 131050), estado incerto, reenvio, cancelamento, janela de 24 h, anonimização, estatísticas, auditoria e configuração.
 - **Lógica pura:** `npm test` (leitura de CSV/VCF, mapeamento de colunas, normalização, montagem do payload da API, variáveis, classificação de erros).
 - **Tela:** Playwright em celular e computador com as RPCs executadas no Postgres de teste: todas as 9 seções sem erro de execução, contagem de destinatários (selecionados/únicos/autorizados/bloqueados com motivo) vinda do banco, detalhe de campanha e calendário.
 - **Não testado aqui:** chamadas reais à Graph API e entrega do webhook pela Meta (dependem das credenciais do número).

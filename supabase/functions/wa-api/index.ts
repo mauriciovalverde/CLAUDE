@@ -1,6 +1,6 @@
 // wa-api: ponte entre a Central de Disparos e a WhatsApp Cloud API. O token da Meta só existe aqui (segredo do servidor).
 //   { acao: 'status' }                         → segredos configurados? última verificação         (equipe)
-//   { acao: 'testar' }                         → consulta o número na Meta e marca a conexão       (admin / nível disparo)
+//   { acao: 'testar' }                         → consulta o número na Meta e marca a conexão       (dono / nível disparo)
 //   { acao: 'processar' }                      → envia o próximo lote da fila                       (nível disparo ou agendador com x-cron-secret)
 //   { acao: 'sincronizar_modelos' }            → traz da Meta a situação dos modelos               (editor)
 //   { acao: 'enviar_modelo', id }              → envia um modelo para aprovação da Meta             (editor)
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       if (acao !== "processar") return json({ erro: "Ação não permitida para o agendador." }, 403);
       return json(await processar());
     }
-    if (nivel < 1) return json({ erro: "Acesso restrito à equipe." }, 403);
+    if (nivel < 1) return json({ erro: "Acesso restrito." }, 403);
 
     if (acao === "status") {
       const cfg = await lerConfig(db);
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
     }
 
     if (acao === "testar") {
-      if (nivel < 3) return json({ erro: "Só administradores ou quem tem nível de disparo podem testar a conexão." }, 403);
+      if (nivel < 3) return json({ erro: "Só o dono ou quem tem nível de disparo pode testar a conexão." }, 403);
       const cfg = await lerConfig(db);
       if (!cfg.phone_number_id) return json({ ok: false, erro: "Informe o Phone Number ID nas configurações." });
       const r = await graph(cfg, `${cfg.phone_number_id}?fields=display_phone_number,verified_name,quality_rating,messaging_limit_tier,name_status,code_verification_status`);

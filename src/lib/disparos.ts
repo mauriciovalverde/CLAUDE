@@ -1,4 +1,5 @@
 // Central de Disparos WhatsApp: tipos, rótulos e acesso ao banco/Edge Functions.
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { baixarArquivo, csv } from "@/lib/br";
 
@@ -118,4 +119,21 @@ export function isoParaLocal(iso: string, fuso: string): string {
   const p = new Intl.DateTimeFormat("en-CA", { timeZone: fuso, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
     .formatToParts(new Date(iso)).reduce((o, x) => ({ ...o, [x.type]: x.value }), {} as Record<string, string>);
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+// ------------------------------------------------------------- acesso (só por convite do dono)
+let acessoCache: { uid: string; nivel: number } | null = null;
+/** Nível do usuário na Central (0 = sem acesso). Quem não tem acesso nem vê o link. */
+export function useAcessoDisparos(uid?: string | null) {
+  const [nivel, setNivel] = useState(() => (acessoCache && acessoCache.uid === uid ? acessoCache.nivel : 0));
+  useEffect(() => {
+    if (!uid) { setNivel(0); return; }
+    if (acessoCache?.uid === uid) { setNivel(acessoCache.nivel); return; }
+    db.rpc("wa_nivel", { _uid: uid }).then(({ data, error }: any) => {
+      const n = error ? 0 : Number(data ?? 0);
+      acessoCache = { uid, nivel: n };
+      setNivel(n);
+    });
+  }, [uid]);
+  return nivel;
 }

@@ -63,8 +63,9 @@ sem nome com dois filhos, nada é gravado e a Alexa pergunta de qual criança; t
 Alexa não pareada não grava; código errado e código reutilizado recusados; visitante não lê o diário; outra família não grava
 no diário alheio nem vê os vínculos; assistente desligado para de funcionar. Endpoint público testado de fora (recusa token falso).
 
-## Central de Disparos WhatsApp — 04/12/2026 (78 de 78 OK no banco + teste de tela)
-Banco (`docs/sql/testes/disparos-whatsapp.test.sql` sobre `supabase-stub.sql`, Postgres 16): leitura/editor/disparo e família
+## Central de Disparos WhatsApp — 04/12/2026 (92 de 92 OK no banco + teste de tela)
+Banco (`docs/sql/testes/disparos-whatsapp.test.sql` sobre `supabase-stub.sql`, Postgres 16): acesso só por convite do dono
+(outro administrador sem convite não vê nada nem se dá acesso; só o dono concede/retira, auditado); leitura/editor/disparo e família
 barrados conforme o nível; família não lê contatos; ninguém altera status de modelo nem campanha confirmada pela API; contatos sem
 consentimento, negados ou descadastrados bloqueados na campanha; telefone repetido entra uma vez; descadastro por palavra e pelo
 erro 131050 vai para a lista de supressão; reativação exige evidência; estado incerto não é reenviado; texto livre fora da janela

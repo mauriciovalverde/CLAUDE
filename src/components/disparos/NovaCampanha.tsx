@@ -312,7 +312,7 @@ export function NovaCampanha({ campanhaId }: { campanhaId?: string }) {
               <div><dt className="text-muted-foreground">Custo estimado (tabela configurada)</dt><dd className="font-semibold">{k.tipo === "modelo" ? fMoeda(custo, moeda) : "Sem cobrança dentro da janela de 24 h"}</dd></div>
             </dl>
             <label className="flex items-start gap-2 rounded-2xl bg-success-soft p-3 text-sm"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /> Confirmo que os destinatários autorizaram receber mensagens do AMPARO pelo WhatsApp e que o conteúdo respeita as políticas do WhatsApp Business.</label>
-            {nivel < 3 && <Aviso tom="amber">Seu nível é “Editor”: você pode salvar o rascunho. Uma pessoa com nível “Disparo” ou administrador precisa confirmar o envio.</Aviso>}
+            {nivel < 3 && <Aviso tom="amber">Seu nível é “Editor”: você pode salvar o rascunho. Uma pessoa com nível “Disparo” (ou o dono) precisa confirmar o envio.</Aviso>}
           </div>
         )}
       </Card>
