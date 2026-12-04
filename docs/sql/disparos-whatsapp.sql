@@ -60,13 +60,18 @@ $$;
 
 -- ===================================================================== Permissões
 create table if not exists public.wa_operadores (
-  user_id uuid primary key references auth.users(id) on delete cascade,
+  user_id uuid primary key,
   nivel text not null default 'editor',
-  atualizado_por uuid references auth.users(id),
+  atualizado_por uuid,
   atualizado_em timestamptz not null default now()
 );
+alter table public.wa_operadores drop constraint if exists wa_operadores_user_id_fkey;
+alter table public.wa_operadores drop constraint if exists wa_operadores_atualizado_por_fkey;
 alter table public.wa_operadores drop constraint if exists wa_operadores_nivel_check;
 alter table public.wa_operadores add constraint wa_operadores_nivel_check check (nivel in ('leitura','editor','disparo','dono'));
+revoke all on public.wa_operadores from anon;
+grant select, insert, update, delete on public.wa_operadores to authenticated;
+grant all on public.wa_operadores to service_role;
 alter table public.wa_operadores enable row level security;
 
 -- Acesso só por convite: quem não está em wa_operadores não vê nada (nem administradores).
@@ -99,6 +104,9 @@ create table if not exists public.wa_auditoria (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_auditoria_data on public.wa_auditoria (created_at desc);
+revoke all on public.wa_auditoria from anon;
+grant select on public.wa_auditoria to authenticated;
+grant all on public.wa_auditoria to service_role;
 alter table public.wa_auditoria enable row level security;
 drop policy if exists "wa_aud: equipe lê" on public.wa_auditoria;
 create policy "wa_aud: equipe lê" on public.wa_auditoria for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -157,6 +165,9 @@ create table if not exists public.wa_config (
   atualizado_em timestamptz not null default now()
 );
 insert into public.wa_config (id) values (1) on conflict do nothing;
+revoke all on public.wa_config from anon;
+grant select, update on public.wa_config to authenticated;
+grant all on public.wa_config to service_role;
 alter table public.wa_config enable row level security;
 drop policy if exists "wa_cfg: equipe lê" on public.wa_config;
 create policy "wa_cfg: equipe lê" on public.wa_config for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -202,7 +213,7 @@ create table if not exists public.wa_contatos (
   ultima_msg_recebida_em timestamptz,
   nome_perfil_whatsapp text,
   familia_id uuid references public.familias(id) on delete set null,
-  criado_por uuid references auth.users(id) on delete set null,
+  criado_por uuid,
   created_at timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -211,6 +222,9 @@ create index if not exists wa_contatos_categoria on public.wa_contatos (categori
 create index if not exists wa_contatos_consent on public.wa_contatos (consentimento);
 create index if not exists wa_contatos_etiquetas on public.wa_contatos using gin (etiquetas);
 create index if not exists wa_contatos_nome on public.wa_contatos (public.wa_sem_acento(nome));
+revoke all on public.wa_contatos from anon;
+grant select, insert, update, delete on public.wa_contatos to authenticated;
+grant all on public.wa_contatos to service_role;
 alter table public.wa_contatos enable row level security;
 drop policy if exists "wa_ct: equipe lê" on public.wa_contatos;
 create policy "wa_ct: equipe lê" on public.wa_contatos for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -233,6 +247,9 @@ create table if not exists public.wa_consentimentos (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_consent_contato on public.wa_consentimentos (contato_id, created_at desc);
+revoke all on public.wa_consentimentos from anon;
+grant select on public.wa_consentimentos to authenticated;
+grant all on public.wa_consentimentos to service_role;
 alter table public.wa_consentimentos enable row level security;
 drop policy if exists "wa_cs: equipe lê" on public.wa_consentimentos;
 create policy "wa_cs: equipe lê" on public.wa_consentimentos for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -244,6 +261,9 @@ create table if not exists public.wa_supressao (
   motivo text not null default 'descadastro',
   created_at timestamptz not null default now()
 );
+revoke all on public.wa_supressao from anon;
+grant select on public.wa_supressao to authenticated;
+grant all on public.wa_supressao to service_role;
 alter table public.wa_supressao enable row level security;
 drop policy if exists "wa_sup: equipe lê" on public.wa_supressao;
 create policy "wa_sup: equipe lê" on public.wa_supressao for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -316,11 +336,14 @@ create table if not exists public.wa_grupos (
   cor text not null default '#0868D0' check (cor ~ '^#[0-9A-Fa-f]{6}$'),
   origem text not null default 'manual' check (origem in ('manual','automatico','importado','duplicado')),
   criterio jsonb,
-  criado_por uuid references auth.users(id) on delete set null,
+  criado_por uuid,
   created_at timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
 create unique index if not exists wa_grupos_nome on public.wa_grupos (public.wa_sem_acento(nome));
+revoke all on public.wa_grupos from anon;
+grant select, insert, update, delete on public.wa_grupos to authenticated;
+grant all on public.wa_grupos to service_role;
 alter table public.wa_grupos enable row level security;
 drop policy if exists "wa_gr: equipe lê" on public.wa_grupos;
 create policy "wa_gr: equipe lê" on public.wa_grupos for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -335,6 +358,9 @@ create table if not exists public.wa_grupo_membros (
   primary key (grupo_id, contato_id)
 );
 create index if not exists wa_membros_contato on public.wa_grupo_membros (contato_id);
+revoke all on public.wa_grupo_membros from anon;
+grant select, insert, update, delete on public.wa_grupo_membros to authenticated;
+grant all on public.wa_grupo_membros to service_role;
 alter table public.wa_grupo_membros enable row level security;
 drop policy if exists "wa_gm: equipe lê" on public.wa_grupo_membros;
 create policy "wa_gm: equipe lê" on public.wa_grupo_membros for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -359,11 +385,14 @@ create table if not exists public.wa_modelos (
   meta_id text,
   motivo_meta text,
   sincronizado_em timestamptz,
-  criado_por uuid references auth.users(id) on delete set null,
+  criado_por uuid,
   created_at timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
 create unique index if not exists wa_modelos_meta on public.wa_modelos (nome_meta, idioma) where nome_meta is not null;
+revoke all on public.wa_modelos from anon;
+grant select, insert, update, delete on public.wa_modelos to authenticated;
+grant all on public.wa_modelos to service_role;
 alter table public.wa_modelos enable row level security;
 drop policy if exists "wa_md: equipe lê" on public.wa_modelos;
 create policy "wa_md: equipe lê" on public.wa_modelos for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -411,17 +440,20 @@ create table if not exists public.wa_campanhas (
   custo_efetivo numeric(12,4),
   moeda text not null default 'USD',
   observacao_sistema text,
-  criado_por uuid references auth.users(id) on delete set null,
-  confirmada_por uuid references auth.users(id) on delete set null,
+  criado_por uuid,
+  confirmada_por uuid,
   confirmada_em timestamptz,
   iniciada_em timestamptz,
   concluida_em timestamptz,
-  cancelada_por uuid references auth.users(id) on delete set null,
+  cancelada_por uuid,
   cancelada_em timestamptz,
   created_at timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
 create index if not exists wa_campanhas_status on public.wa_campanhas (status, agendada_para);
+revoke all on public.wa_campanhas from anon;
+grant select, insert, update, delete on public.wa_campanhas to authenticated;
+grant all on public.wa_campanhas to service_role;
 alter table public.wa_campanhas enable row level security;
 drop policy if exists "wa_cp: equipe lê" on public.wa_campanhas;
 create policy "wa_cp: equipe lê" on public.wa_campanhas for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -478,6 +510,9 @@ create table if not exists public.wa_destinatarios (
 );
 create index if not exists wa_dest_fila on public.wa_destinatarios (campanha_id, status, proxima_tentativa_em);
 create index if not exists wa_dest_contato on public.wa_destinatarios (contato_id, enviado_em desc);
+revoke all on public.wa_destinatarios from anon;
+grant select on public.wa_destinatarios to authenticated;
+grant all on public.wa_destinatarios to service_role;
 alter table public.wa_destinatarios enable row level security;
 drop policy if exists "wa_ds: equipe lê" on public.wa_destinatarios;
 create policy "wa_ds: equipe lê" on public.wa_destinatarios for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -508,6 +543,9 @@ create table if not exists public.wa_envios (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_envios_camp on public.wa_envios (campanha_id, created_at desc);
+revoke all on public.wa_envios from anon;
+grant select on public.wa_envios to authenticated;
+grant all on public.wa_envios to service_role;
 alter table public.wa_envios enable row level security;
 drop policy if exists "wa_ev: equipe lê" on public.wa_envios;
 create policy "wa_ev: equipe lê" on public.wa_envios for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -527,6 +565,9 @@ create table if not exists public.wa_mensagens (
   created_at timestamptz not null default now()
 );
 create index if not exists wa_msg_contato on public.wa_mensagens (contato_id, created_at desc);
+revoke all on public.wa_mensagens from anon;
+grant select on public.wa_mensagens to authenticated;
+grant all on public.wa_mensagens to service_role;
 alter table public.wa_mensagens enable row level security;
 drop policy if exists "wa_mg: equipe lê" on public.wa_mensagens;
 create policy "wa_mg: equipe lê" on public.wa_mensagens for select using (public.wa_nivel(auth.uid()) >= 1);
@@ -540,6 +581,9 @@ create table if not exists public.wa_webhook_eventos (
   processado boolean not null default false,
   erro text
 );
+revoke all on public.wa_webhook_eventos from anon;
+grant select on public.wa_webhook_eventos to authenticated;
+grant all on public.wa_webhook_eventos to service_role;
 alter table public.wa_webhook_eventos enable row level security;
 drop policy if exists "wa_wh: admin lê" on public.wa_webhook_eventos;
 drop policy if exists "wa_wh: dono lê" on public.wa_webhook_eventos;
@@ -1237,26 +1281,8 @@ begin
     group by k.id, m.nome) s), '[]');
 end $$;
 
--- ===================================================================== Permissões das tabelas (explícitas)
--- O RLS decide o que cada pessoa vê; aqui só se define o que a API pode tentar. Visitante (anon) não tem nada.
-do $$
-declare t text;
-begin
-  foreach t in array array['wa_operadores','wa_auditoria','wa_config','wa_contatos','wa_consentimentos','wa_supressao','wa_grupos',
-    'wa_grupo_membros','wa_modelos','wa_campanhas','wa_destinatarios','wa_envios','wa_mensagens','wa_webhook_eventos'] loop
-    execute format('revoke all on public.%I from anon', t);
-    execute format('grant select on public.%I to authenticated', t);
-    execute format('grant all on public.%I to service_role', t);
-  end loop;
-  -- só estas aceitam escrita direta do app (sempre filtrada pelo RLS e pelos gatilhos de guarda)
-  foreach t in array array['wa_operadores','wa_contatos','wa_grupos','wa_grupo_membros','wa_modelos','wa_campanhas'] loop
-    execute format('grant insert, update, delete on public.%I to authenticated', t);
-  end loop;
-  grant update on public.wa_config to authenticated;
-  grant usage, select on all sequences in schema public to service_role;
-end $$;
-
 -- ===================================================================== Permissões de execução
+-- (as permissões de cada tabela ficam logo após a criação dela, antes do RLS)
 do $$
 declare f text;
 begin
