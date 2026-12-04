@@ -95,7 +95,7 @@ export async function reenviarFila(): Promise<number> {
   let enviados = 0; const resto: any[] = [];
   for (const d of fila) {
     try { const r = await rpc<{ id: string }>("sos_criar_incidente", { _d: d }); enviados++; chamarPush({ acao: "novo_sos", incident_id: r.id }).catch(() => {}); }
-    catch (e) { if (/conex|fetch|network/i.test(String((e as Error).message))) resto.push(d); }
+    catch (e) { if (!/já enviou vários pedidos|Identificador/i.test(String((e as Error).message))) resto.push(d); }
   }
   filaSalvar(resto);
   return enviados;
