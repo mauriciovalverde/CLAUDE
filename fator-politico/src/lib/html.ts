@@ -1,3 +1,4 @@
+import { load } from "cheerio";
 import { marked } from "marked";
 import sanitize from "sanitize-html";
 import { SITE } from "./config";
@@ -16,3 +17,15 @@ export function paraHtml(md: string) {
   }).replace(/<h([23])>(.*?)<\/h\1>/g, (_m, n, t) => { const b = slugNome(t.replace(/<[^>]+>/g, "")) || "secao", k = vistos.get(b) ?? 0; vistos.set(b, k + 1); return `<h${n} id="${b}${k ? `-${k}` : ""}">${t}</h${n}>`; });
 }
 export const mdParaTexto = (md: string) => md.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^#+\s*/gm, "").replace(/[*_`>]/g, "").trim();
+
+/** Página externa com milhares de marcas aninhadas derruba o interpretador de HTML: é recusada antes. */
+export function abrirHtml(html: string) {
+  let n = 0, max = 0;
+  // Marcas que o HTML deixa sem fechamento não contam.
+  for (const m of html.matchAll(/<(\/?)([a-z][a-z0-9-]*)[^>]*?(\/?)>/gi)) {
+    if (m[3] || /^(p|li|td|tr|th|dt|dd|option|br|hr|img|input|meta|link|source|area|base|col|embed|track|wbr|param)$/i.test(m[2]!)) continue;
+    n = m[1] ? Math.max(0, n - 1) : n + 1; if (n > max) max = n;
+  }
+  if (max > 400) throw new Error("Página recusada: marcação aninhada demais");
+  return load(html);
+}

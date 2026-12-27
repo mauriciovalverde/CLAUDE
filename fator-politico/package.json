@@ -8,15 +8,17 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && npm run build:worker",
+    "build": "next build && npm run preparar && npm run build:worker",
     "build:worker": "esbuild src/worker/index.ts scripts/migrar.ts scripts/semear.ts scripts/criar-proprietario.ts --bundle --platform=node --format=esm --packages=external --outdir=dist --entry-names=[name]",
-    "start": "next start",
+    "start": "node .next/standalone/server.js",
     "worker": "tsx src/worker/index.ts",
     "migrar": "tsx scripts/migrar.ts",
     "semear": "tsx scripts/semear.ts",
     "criar-proprietario": "tsx scripts/criar-proprietario.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "preparar": "cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/",
+    "conferir": "node scripts/fumaca.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -45,5 +47,9 @@
     "tsx": "^4.23.16",
     "typescript": "5.9",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "parse5": "^8.1.1"
   }
 }

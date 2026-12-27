@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import * as cheerio from "cheerio";
+import { abrirHtml } from "./html";
 import { sql } from "./db";
 import { buscarEducado, ErroRede } from "./rede";
 import { cortar, normalizar } from "./texto";
@@ -13,7 +13,7 @@ const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", p
 const txt = (v: unknown): string => v == null ? "" : typeof v === "object" ? txt((v as Record<string, unknown>)["#text"] ?? (v as Record<string, unknown>)["__cdata"] ?? "") : String(v);
 /** Alguns feeds oficiais trazem o ano no endereço: {ano} vira o ano corrente. */
 const comAno = (u: string) => u.replaceAll("{ano}", String(new Date().getFullYear()));
-export const semHtml = (s: string) => cheerio.load(`<x>${s}</x>`).text().replace(/\s+/g, " ").trim();
+export const semHtml = (s: string) => abrirHtml(`<x>${s}</x>`).text().replace(/\s+/g, " ").trim();
 
 const MESES: Record<string, string> = { fev: "Feb", abr: "Apr", mai: "May", ago: "Aug", set: "Sep", out: "Oct", dez: "Dec", jan: "Jan", mar: "Mar", jun: "Jun", jul: "Jul", nov: "Nov" };
 export function lerData(s: string): Date | null {
@@ -69,10 +69,10 @@ export function interpretar(metodo: string, corpo: string, base: string): Achado
 
 /** Texto principal de uma página, só para fontes cuja licença permite o uso integral. */
 export function extrairTexto(html: string, seletor = "") {
-  const $ = cheerio.load(html);
+  const $ = abrirHtml(html);
   $("script,style,noscript,nav,header,footer,aside,form,figure,iframe,button,.share,.compartilhar,[class*=relacionad],[class*=leia-mais],[class*=newsletter]").remove();
   let melhor = "";
-  const colher = (el: cheerio.Cheerio<any>) => el.find("p,h2,h3,li,blockquote").map((_, e) => $(e).text().replace(/\s+/g, " ").trim()).get().filter((t) => t.length > 25).join("\n");
+  const colher = (el: ReturnType<typeof $>) => el.find("p,h2,h3,li,blockquote").map((_, e) => $(e).text().replace(/\s+/g, " ").trim()).get().filter((t) => t.length > 25).join("\n");
   if (seletor) $(seletor).each((_, e) => { const t = colher($(e)); if (t.length > melhor.length) melhor = t; });
   if (!melhor) for (const s of ["[itemprop=articleBody]", "article", "[class*=conteudo-noticia]", "[class*=js-article]", "#content-core", "#textoNoticia", "main", "body"]) { $(s).each((_, e) => { const t = colher($(e)); if (t.length > melhor.length) melhor = t; }); if (melhor.length > 400) break; }
   return melhor.slice(0, 30_000);

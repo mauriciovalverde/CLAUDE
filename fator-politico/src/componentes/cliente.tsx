@@ -15,8 +15,8 @@ export function Medicao({ materia }: { materia?: number }) {
     const rel = setInterval(() => { if (!document.hidden) { seg++; if (seg === 10 || seg % 30 === 0) sair(); } }, 1000);
     const sair = () => { if (seg !== env) { env = seg; mandar({ t: "s", id, s: seg, p: rol }); } };
     addEventListener("scroll", rolar, { passive: true }); rolar(); const vis = () => { if (document.hidden) sair(); }; document.addEventListener("visibilitychange", vis);
-    const vistos = new Set<string>(), io = new IntersectionObserver((es) => es.forEach((e) => { const d = (e.target as HTMLElement).dataset; const k = d.anuncio ? `a${d.anuncio}` : `m${d.manchete}`; if (e.isIntersecting && !vistos.has(k)) { vistos.add(k); mandar(d.anuncio ? { t: "a", id: +d.anuncio } : { t: "mi", id: +d.manchete! }); } }), { threshold: 0.5 });
-    document.querySelectorAll("[data-anuncio],[data-manchete]").forEach((e) => io.observe(e));
+    const vistos = new Set<string>(), io = new IntersectionObserver((es) => es.forEach((e) => { const d = ((e.target as Element).closest("[data-anuncio],[data-manchete]") as HTMLElement).dataset; const k = d.anuncio ? `a${d.anuncio}` : `m${d.manchete}`; if (e.isIntersecting && !vistos.has(k)) { vistos.add(k); mandar(d.anuncio ? { t: "a", id: +d.anuncio } : { t: "mi", id: +d.manchete! }); } }), { threshold: 0.5 });
+    document.querySelectorAll("[data-anuncio],[data-manchete]").forEach((e) => io.observe(e.querySelector("h1") ?? e)); // na manchete conta o título: o bloco com foto pode não caber na tela
     const clique = (e: MouseEvent) => { const m = (e.target as Element).closest("[data-manchete]"); if (m && (e.target as Element).closest("a")) mandar({ t: "mc", id: +(m as HTMLElement).dataset.manchete! }); };
     document.addEventListener("click", clique);
     return () => { sair(); clearInterval(rel); io.disconnect(); removeEventListener("scroll", rolar); document.removeEventListener("visibilitychange", vis); document.removeEventListener("click", clique); };

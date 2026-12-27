@@ -1,4 +1,4 @@
-import { load } from "cheerio";
+import { abrirHtml } from "./html";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
@@ -56,7 +56,7 @@ export type Commons = { titulo: string; pagina: string; url: string; largura: nu
 const LIVRE = /^(cc0|cc[- ]by(?:-sa)?[- ]\d|public domain|pd|domínio público|attribution)/i;
 /** Lê licença e autoria na página pública do arquivo. A busca por API não é usada: o robots.txt da Wikimedia a veda a robôs. */
 export function lerPaginaCommons(html: string, pagina: string): Commons {
-  const $ = load(html), sem = (s = "") => s.replace(/\s+/g, " ").trim(); let ld: any = {};
+  const $ = abrirHtml(html), sem = (s = "") => s.replace(/\s+/g, " ").trim(); let ld: any = {};
   $('script[type="application/ld+json"]').each((_, e) => { try { const j = JSON.parse($(e).text()); if (j["@type"] === "ImageObject") ld = j; } catch { /* outro bloco */ } });
   const licencas = $(".licensetpl_short").map((_, e) => sem($(e).text())).get(), licenca = licencas.find((l) => LIVRE.test(l)) ?? "";
   if (!licenca) throw new Error(licencas.length ? `A licença desta imagem (${licencas[0]}) não permite uso comercial` : "A página não informa uma licença que permita o uso");

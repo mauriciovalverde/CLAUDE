@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Anuncio, Bloco, Card, Foto, Lista, Pags, Selo } from "@/componentes/site";
 import { Acompanhar, Compartilhar, Formulario, Medicao } from "@/componentes/cliente";
@@ -34,12 +33,12 @@ export default async function Pagina({ params, searchParams }: P) {
   }
   const m = await materiaPublica(slug); if (!m) notFound();
   if (m.cat !== categoria) permanentRedirect(url(m));
-  const ents = m.entidades.filter((e) => e.publica), [prox] = m.relacionadas, meio = m.corpo_html.split("</p>");
+  const ents = m.entidades.filter((e) => e.publica), [prox] = m.relacionadas, ultimas = await listar({ fora: [m.id, ...m.relacionadas.map((r) => r.id)] }, 5), meio = m.corpo_html.split("</p>");
   const corte = meio.length > 7 ? 4 : 0, parte = (a: number, b?: number) => { const s = meio.slice(a, b).join("</p>"); return b !== undefined ? s + "</p>" : s; };
   return <article className="cx mat"><script type="application/ld+json" dangerouslySetInnerHTML={ld(await newsArticle(m))} /><Medicao materia={m.id} />
-    <nav className="migalha" aria-label="Você está em"><Link prefetch={false} href="/">Início</Link><Link prefetch={false} href={`/${m.cat}/`}>{m.categoria}</Link>{m.subcat && <Link prefetch={false} href={`/${m.subcat}/`}>{m.subcategoria}</Link>}</nav>
+    <nav className="migalha" aria-label="Você está em"><a href="/">Início</a><a href={`/${m.cat}/`}>{m.categoria}</a>{m.subcat && <a href={`/${m.subcat}/`}>{m.subcategoria}</a>}</nav>
     <header className="topo-m" style={{ paddingTop: 14 }}><Selo m={m} /><h1>{m.titulo}</h1><p className="sub">{m.subtitulo}</p>{m.tipo === "patrocinado" && <p className="aviso">Conteúdo pago por {m.patrocinador}. A redação do Fator Político não participou da produção.</p>}
-      <div className="ass"><p>Por <strong><Link prefetch={false} rel="author" href={`/autor/${m.autor_slug}/`}>{m.autor}</Link></strong><br /><time dateTime={new Date(m.publicada_em).toISOString()}>{dataHora(m.publicada_em)}</time>{m.atualizada_em && <>, atualizado em <time dateTime={new Date(m.atualizada_em).toISOString()}>{dataHora(m.atualizada_em)}</time></>}, {m.minutos} min de leitura</p><Compartilhar titulo={m.titulo} link={SITE() + url(m)} /></div></header>
+      <div className="ass"><p>Por <strong><a rel="author" href={`/autor/${m.autor_slug}/`}>{m.autor}</a></strong><br /><time dateTime={new Date(m.publicada_em).toISOString()}>{dataHora(m.publicada_em)}</time>{m.atualizada_em && <>, atualizado em <time dateTime={new Date(m.atualizada_em).toISOString()}>{dataHora(m.atualizada_em)}</time></>}, {m.minutos} min de leitura</p><Compartilhar titulo={m.titulo} link={SITE() + url(m)} /></div></header>
     {m.imagem && <figure className="fig"><Foto i={m.imagem} prioridade sizes="(min-width:1240px) 1240px, 100vw" /><figcaption>{m.imagem.legenda} {m.imagem.ilustracao_ia ? "Ilustração feita com inteligência artificial." : `Foto: ${m.imagem.credito}`}</figcaption></figure>}
     <div className="duas" style={{ marginTop: 26 }}><div>
       {m.o_fator && <section className="fator"><h2>Por que importa</h2><p>{m.o_fator}</p></section>}
@@ -48,12 +47,12 @@ export default async function Pagina({ params, searchParams }: P) {
       {m.faq.length > 0 && <section className="cx2"><h2>Perguntas e respostas</h2>{m.faq.map((f) => <details key={f.pergunta}><summary>{f.pergunta}</summary><p>{f.resposta}</p></details>)}</section>}
       {m.fontes.length > 0 && <section className="cx2"><h2>Fontes consultadas</h2><ul>{m.fontes.map((f) => <li key={f.url}><strong>{f.veiculo}:</strong> <a href={f.url} rel="noopener" target="_blank"><u>{f.titulo}</u></a></li>)}</ul></section>}
       {m.correcoes.length > 0 && <section className="cx2"><h2>Correções</h2><ul>{m.correcoes.map((c) => <li key={+c.quando}><strong>{dataHora(c.quando)}:</strong> {c.motivo} <span className="meta">Responsável: {c.responsavel}</span></li>)}</ul></section>}
-      {m.origem === "ia" && <p className="meta" style={{ marginTop: 22, maxWidth: 760 }}>Texto produzido com apoio de inteligência artificial{m.revisada_por_humano ? " e revisado por uma pessoa da redação" : ", com conferência automática dos fatos nas fontes citadas"}. <Link prefetch={false} href="/politica-de-inteligencia-artificial/"><u>Saiba como usamos</u></Link>.</p>}
-      <div className="tags">{ents.slice(0, 6).map((e) => <Link prefetch={false} key={e.id} href={`/${e.tipo}/${e.slug}/`}>{e.nome}</Link>)}{m.tags.filter((t) => !ents.some((e) => e.nome === t.nome)).map((t) => <Link prefetch={false} key={t.slug} href={`/tag/${t.slug}/`}>{t.nome}</Link>)}</div>
+      {m.origem === "ia" && <p className="meta" style={{ marginTop: 22, maxWidth: 760 }}>Texto produzido com apoio de inteligência artificial{m.revisada_por_humano ? " e revisado por uma pessoa da redação" : ", com conferência automática dos fatos nas fontes citadas"}. <a href="/politica-de-inteligencia-artificial/"><u>Saiba como usamos</u></a>.</p>}
+      <div className="tags">{ents.slice(0, 6).map((e) => <a key={e.id} href={`/${e.tipo}/${e.slug}/`}>{e.nome}</a>)}{m.tags.filter((t) => !ents.some((e) => e.nome === t.nome)).map((t) => <a key={t.slug} href={`/tag/${t.slug}/`}>{t.nome}</a>)}</div>
       {ents[0] && <p style={{ marginTop: 18 }}><Acompanhar nome={ents[0].nome} caminho={`/${ents[0].tipo}/${ents[0].slug}/`} /></p>}
       <section className="cx2"><details><summary>Comunicar erro nesta matéria</summary><Formulario rota="/api/mensagem/" extra={{ tipo: "erro", materia: m.id }} campos="mensagem" botao="Enviar" ok="Obrigado. A redação vai verificar." /></details></section>
       {prox && <section className="cx2"><h2>Próxima matéria</h2><Card m={prox} n={2} /></section>}
-    </div><aside>{m.relacionadas.length > 1 && <Bloco titulo="Leia também"><div className="gr">{m.relacionadas.slice(1).map((r) => <Card key={r.id} m={r} foto={false} />)}</div></Bloco>}<Anuncio pos="lateral" cat={m.cat} /></aside></div></article>;
+    </div><aside>{m.relacionadas.length > 1 && <Bloco titulo="Leia também"><div className="gr">{m.relacionadas.slice(1).map((r) => <Card key={r.id} m={r} foto={false} />)}</div></Bloco>}<Anuncio pos="lateral" cat={m.cat} />{ultimas.length > 0 && <Bloco titulo="Últimas notícias" href="/ultimas/"><div className="gr">{ultimas.map((r) => <Card key={r.id} m={r} foto={false} />)}</div></Bloco>}</aside></div></article>;
 }
 
 async function Assunto({ tipo, slug, p }: { tipo: string; slug: string; p: number }) {
@@ -65,5 +64,5 @@ async function Assunto({ tipo, slug, p }: { tipo: string; slug: string; p: numbe
       {p === 1 && e.verificada_em && e.cronologia.length > 0 && <Bloco titulo="Cronologia"><ul className="fio">{e.cronologia.map((c: any, k: number) => <li key={k} style={{ gridTemplateColumns: "100px 1fr" }}><time>{c.data}</time><span>{c.texto}</span></li>)}</ul></Bloco>}
       <Bloco titulo="Últimas notícias"><Lista l={l.slice(0, 20)} /></Bloco><Pags base={u} p={p} tem={l.length > 20} />
       {p === 1 && e.verificada_em && e.faq.length > 0 && <section className="cx2"><h2>Perguntas frequentes</h2>{e.faq.map((f: any) => <details key={f.pergunta}><summary>{f.pergunta}</summary><p>{f.resposta}</p></details>)}</section>}</div>
-      <aside>{e.verificada_em && e.documentos.length > 0 && <Bloco titulo="Documentos"><ul className="fio">{e.documentos.map((d: any) => <li key={d.url} style={{ display: "block" }}><a href={d.url} rel="noopener" target="_blank">{d.titulo}</a></li>)}</ul></Bloco>}{rel.length > 0 && <Bloco titulo="Relacionados"><div className="tags" style={{ marginTop: 0 }}>{rel.map((r) => <Link prefetch={false} key={r.slug} href={`/${r.tipo}/${r.slug}/`}>{r.nome}</Link>)}</div></Bloco>}</aside></div></div>;
+      <aside>{e.verificada_em && e.documentos.length > 0 && <Bloco titulo="Documentos"><ul className="fio">{e.documentos.map((d: any) => <li key={d.url} style={{ display: "block" }}><a href={d.url} rel="noopener" target="_blank">{d.titulo}</a></li>)}</ul></Bloco>}{rel.length > 0 && <Bloco titulo="Relacionados"><div className="tags" style={{ marginTop: 0 }}>{rel.map((r) => <a key={r.slug} href={`/${r.tipo}/${r.slug}/`}>{r.nome}</a>)}</div></Bloco>}</aside></div></div>;
 }

@@ -1,13 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sql } from "@/lib/db";
 import { memoria } from "@/lib/memoria";
+import { SITE } from "@/lib/config";
 
 export async function proxy(req: NextRequest) {
   const p = req.nextUrl.pathname, admin = p.startsWith("/admin") || p.startsWith("/entrar");
   if (!admin && req.method === "GET" && p.split("/").length >= 3) {
     const mapa = await memoria("redir", 30, async () => new Map((await sql`select de, para from redirecionamentos`).map((r) => [r.de as string, r.para as string]))).catch(() => new Map<string, string>());
     const para = mapa.get(p.endsWith("/") ? p : p + "/");
-    if (para) return new NextResponse(null, { status: 301, headers: { location: para + req.nextUrl.search } });
+    // O Next exige endereço absoluto aqui; usa o domínio oficial, não o cabeçalho Host, que o visitante controla.
+    if (para) return NextResponse.redirect(new URL(para + req.nextUrl.search, SITE()), 301);
   }
   const nonce = btoa(crypto.randomUUID()), dev = process.env.NODE_ENV === "development";
   const google = admin ? "" : " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google";

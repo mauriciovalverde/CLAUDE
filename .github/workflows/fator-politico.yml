@@ -1,0 +1,40 @@
+name: Fator Político
+on:
+  pull_request:
+    paths: ["fator-politico/**", ".github/workflows/fator-politico.yml"]
+  push:
+    branches: [main]
+    paths: ["fator-politico/**", ".github/workflows/fator-politico.yml"]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: fator-politico } }
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: teste, POSTGRES_DB: fator_teste }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TESTE_DATABASE_URL: postgres://postgres:teste@localhost:5432/fator_teste
+      DATABASE_URL: postgres://postgres:teste@localhost:5432/fator
+      APP_CHAVE: chave-somente-para-teste-automatico-0123456789
+      SITE_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: fator-politico/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - name: Instalar do zero e conferir o site no ar
+        run: |
+          psql "$TESTE_DATABASE_URL" -c "create database fator"
+          node dist/migrar.js && node dist/semear.js
+          node .next/standalone/server.js & sleep 4
+          node scripts/fumaca.mjs http://localhost:3000

@@ -7,9 +7,12 @@ export const AGENTE = () => `FatorPoliticoBot/1.0 (+${SITE()}/robo/)`;
 export class ErroRede extends Error { constructor(m: string, public http?: number, public esperar?: number) { super(m); } }
 
 function privado(ip: string) {
-  const v = ip.toLowerCase().replace(/^::ffff:/, "");
+  let v = ip.toLowerCase().replace(/^::ffff:(?=\d+\.)/, "");
+  // IPv4 dentro de IPv6: a URL normaliza ::ffff:127.0.0.1 para ::ffff:7f00:1.
+  const m = v.match(/^(?:::ffff:|::|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (m) { const x = parseInt(m[1]!, 16), y = parseInt(m[2]!, 16); v = `${x >> 8}.${x & 255}.${y >> 8}.${y & 255}`; }
   if (isIP(v) === 4) { const [a, b, c] = v.split(".").map(Number) as [number, number, number]; return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)))) || (a === 198 && (b === 18 || b === 19)); }
-  return v === "::" || v === "::1" || /^(f[cd]|fe[89ab]|ff)/.test(v);
+  return v === "::" || v === "::1" || /^(f[cd]|fe[89a-f]|ff|2002:)/.test(v);
 }
 /** Barra endereços internos: um cadastro de fonte não pode virar porta de entrada para a rede do servidor. */
 export async function validarUrl(bruta: string) {

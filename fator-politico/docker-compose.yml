@@ -1,0 +1,56 @@
+# Produção em um servidor só. Leia docs/IMPLANTACAO.md antes de subir.
+name: fator-politico
+x-app: &app
+  image: fator-politico
+  restart: unless-stopped
+  env_file: .env
+  environment: &env
+    DATABASE_URL: postgres://fator:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@banco:5432/fator
+    DIR_MIDIA: /dados/midia
+  volumes: ["midia:/dados/midia"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+services:
+  banco:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_USER: fator, POSTGRES_DB: fator, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: ["banco:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U fator"], interval: 5s, timeout: 3s, retries: 20 }
+  migrar:
+    <<: *app
+    build: .
+    restart: "no"
+    command: node dist/migrar.js
+    depends_on: { banco: { condition: service_healthy } }
+  site:
+    <<: *app
+    depends_on: { migrar: { condition: service_completed_successfully } }
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 20s, timeout: 5s, retries: 3, start_period: 20s }
+  worker:
+    <<: *app
+    command: node dist/index.js
+    depends_on: { migrar: { condition: service_completed_successfully } }
+  porta:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMINIO: "${DOMINIO:-fatorpolitico.com.br}" }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [site]
+  # Um backup por dia em ./backups. Copie essa pasta para fora do servidor (docs/IMPLANTACAO.md).
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { DATABASE_URL: "postgres://fator:${POSTGRES_PASSWORD}@banco:5432/fator", DIR_MIDIA: /dados/midia, DIAS_BACKUP: "${DIAS_BACKUP:-14}" }
+    command: ["bash", "-c", "while true; do bash /projeto/scripts/backup.sh /projeto/backups || echo 'FALHA NO BACKUP'; sleep 86400; done"]
+    volumes: ["midia:/dados/midia:ro", "./scripts:/projeto/scripts:ro", "./backups:/projeto/backups"]
+    depends_on: { migrar: { condition: service_completed_successfully } }
+  # Só roda quando chamado: docker compose run --rm restaurar /projeto/backups/ARQUIVO.dump --substituir
+  restaurar:
+    image: postgres:16
+    profiles: ["manual"]
+    environment: { DATABASE_URL: "postgres://fator:${POSTGRES_PASSWORD}@banco:5432/fator", DIR_MIDIA: /dados/midia }
+    entrypoint: ["bash", "/projeto/scripts/restaurar.sh"]
+    volumes: ["midia:/dados/midia", "./scripts:/projeto/scripts:ro", "./backups:/projeto/backups:ro"]
+    depends_on: { banco: { condition: service_healthy } }
+volumes: { banco: {}, midia: {}, caddy: {} }

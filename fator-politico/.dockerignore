@@ -1,0 +1,12 @@
+node_modules
+.next
+dist
+dados
+backups
+.env
+.env.*
+!.env.example
+.git
+testes
+docs
+*.md

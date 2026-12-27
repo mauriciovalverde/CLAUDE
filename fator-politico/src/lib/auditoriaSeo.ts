@@ -1,7 +1,6 @@
-import * as cheerio from "cheerio";
 import { sql } from "./db";
 import { sobreposicao } from "./texto";
-import { mdParaTexto } from "./html";
+import { abrirHtml, mdParaTexto } from "./html";
 import { buscarEducado, ErroRede } from "./rede";
 
 type Achado = [tipo: string, materia: number | null, detalhe: string, gravidade: "alta" | "media" | "baixa"];
@@ -15,7 +14,7 @@ export async function auditarSeo(checarExternos = false) {
   for (const x of await sql`select '/'||slug||'/' u from categorias where ativo union select '/'||tipo||'/'||slug||'/' from entidades union select '/autor/'||slug||'/' from autores`) fixas.add(x.u);
   const redir = new Set((await sql`select de from redirecionamentos`).map((r) => r.de)), apontadas = new Set<string>(), externos = new Map<string, number>();
   for (const x of m) {
-    const $ = cheerio.load(x.corpo_html);
+    const $ = abrirHtml(x.corpo_html);
     $("a[href]").each((_, e) => { const h = $(e).attr("href")!; if (h.startsWith("/")) { const p = h.split(/[?#]/)[0]!; apontadas.add(p); if (!urls.has(p) && !fixas.has(p) && !p.startsWith("/midia/") && p !== "/") a.push([redir.has(p) ? "Link interno redirecionado" : "Link quebrado", x.id, p, redir.has(p) ? "baixa" : "alta"]); } else if (/^https?:/.test(h)) externos.set(h, x.id); });
     $("img").each((_, e) => { if (!$(e).attr("alt")) a.push(["Imagem sem texto alternativo", x.id, $(e).attr("src") ?? "", "media"]); });
     if (x.bytes > 1_500_000) a.push(["Imagem grande", x.id, `${x.arquivo}: ${(x.bytes / 1e6).toFixed(1)} MB no original`, "baixa"]);

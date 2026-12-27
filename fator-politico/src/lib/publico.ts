@@ -13,7 +13,7 @@ export const url = (c: { cat: string; slug: string }) => `/${c.cat}/${c.slug}/`;
 
 export type Filtro = { categoria?: string; tag?: string; autor?: string; entidade?: number; urgente?: boolean; especial?: boolean; opiniao?: boolean; ids?: number[]; fora?: number[]; busca?: string };
 export function listar(f: Filtro, n = 20, pagina = 1, passo = n) {
-  return memoria(`l:${JSON.stringify([f, n, pagina])}`, 20, async () => (await sql`select ${CAMPOS()} ${DE()} where m.status='publicada'
+  return memoria(`l:${JSON.stringify([f, n, pagina, passo])}`, 20, async () => (await sql`select ${CAMPOS()} ${DE()} where m.status='publicada'
     ${f.categoria ? sql`and (c.slug=${f.categoria} or c.pai_id=(select id from categorias where slug=${f.categoria}) or m.subcategoria_id=(select id from categorias where slug=${f.categoria}))` : sql``}
     ${f.tag ? sql`and exists(select 1 from materia_tags mt join tags t on t.id=mt.tag_id where mt.materia_id=m.id and t.slug=${f.tag})` : sql``}
     ${f.autor ? sql`and a.slug=${f.autor}` : sql``} ${f.entidade ? sql`and exists(select 1 from materia_entidades where materia_id=m.id and entidade_id=${f.entidade})` : sql``}

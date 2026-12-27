@@ -12,8 +12,9 @@ export const TIPOS: Record<string, string> = { noticia: "Notícia", reportagem: 
 export type Campos = Partial<{ pauta_id: number | null; tipo: string; titulo: string; subtitulo: string; titulo_seo: string; meta_descricao: string; slug: string; categoria_id: number; subcategoria_id: number | null; autor_id: number; corpo_md: string; o_fator: string; faq: { pergunta: string; resposta: string }[]; palavra_chave: string; palavras_secundarias: string[]; intencao: string; imagem_id: number | null; urgente: boolean; especial: boolean; patrocinador: string; origem: string; motivos_revisao: string[]; verificacao: unknown; criado_por: number | null }>;
 const VERSIONADOS = ["tipo", "titulo", "subtitulo", "titulo_seo", "meta_descricao", "slug", "categoria_id", "subcategoria_id", "autor_id", "corpo_md", "o_fator", "palavra_chave", "imagem_id"] as const;
 
-async function slugLivre(tx: Tx, base: string, id?: number) {
-  const s = fazerSlug(base.replace(/-/g, " ")) || "materia";
+async function slugLivre(tx: Tx, titulo: string, digitado = "", id?: number) {
+  // O endereço digitado é respeitado; só o gerado a partir do título perde as palavras vazias.
+  const s = slugNome(digitado).slice(0, 90).replace(/-$/, "") || fazerSlug(titulo) || "materia";
   // Endereços de matérias, categorias e páginas fixas não podem colidir.
   for (let i = 1; ; i++) { const c = i === 1 ? s : `${s}-${i}`; if (!(await tx`select 1 from materias where slug=${c} and id<>${id ?? 0}`).length && !(await tx`select 1 from categorias where slug=${c}`).length) return c; }
 }
@@ -28,7 +29,7 @@ export async function salvarMateria(id: number | null, c: Campos, quem: Quem, o:
       if (mudou && o.versao !== false) await tx`insert into materia_versoes (materia_id, usuario_nome, dados) values (${id}, ${quem?.nome ?? "sistema"}, ${json(Object.fromEntries(VERSIONADOS.map((k) => [k, atual![k]])))})`;
     }
     const v: Record<string, any> = { ...c };
-    if (v.slug !== undefined || !id) v.slug = await slugLivre(tx, v.slug || c.titulo || "materia", id ?? undefined);
+    if (v.slug !== undefined || !id) v.slug = await slugLivre(tx, c.titulo || atual?.titulo || "", v.slug, id ?? undefined);
     if (v.corpo_md !== undefined) { v.corpo_html = paraHtml(v.corpo_md); v.minutos = Math.max(1, Math.round(palavras(mdParaTexto(v.corpo_md)) / 220)); }
     for (const k of ["faq", "verificacao"]) if (v[k] !== undefined) v[k] = json(v[k]);
     let mid = id;
