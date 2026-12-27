@@ -1,0 +1,16 @@
+import Link from "next/link";
+import { exigir } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { dataHora, haQuanto } from "@/lib/texto";
+import { Caixa, Et, Titulo } from "@/componentes/painel";
+import { AutoAtualizar } from "@/componentes/painelc";
+export const metadata = { title: "Radar de notícias" };
+type S = Promise<{ q?: string; fonte?: string; tipo?: string; p?: string }>;
+export default async function P({ searchParams }: { searchParams: S }) {
+  await exigir("radar"); const s = await searchParams, p = Math.max(1, Number(s.p) || 1), q = (s.q ?? "").slice(0, 100), f = Number(s.fonte) || 0, t = ["oficial", "agencia_publica", "imprensa"].includes(s.tipo ?? "") ? s.tipo! : "";
+  const l = await sql`select i.id, i.titulo, i.url, i.resumo, i.publicado_em, i.coletado_em, i.data_estimada, i.alterado_em, i.retratacao, f.nome, f.tipo, p.id pid, p.pontuacao, p.urgente, p.total_fontes, p.status from itens i join fontes f on f.id=i.fonte_id left join pautas p on p.id=i.pauta_id where true ${q ? sql`and i.busca @@ websearch_to_tsquery('portuguese', sem_acento(${q}))` : sql``} ${f ? sql`and f.id=${f}` : sql``} ${t ? sql`and f.tipo=${t}` : sql``} order by i.publicado_em desc limit 41 offset ${(p - 1) * 40}`;
+  const fontes = await sql`select id, nome from fontes where total_itens>0 order by nome`, qs = (n: number) => `?${new URLSearchParams({ ...(q ? { q } : {}), ...(f ? { fonte: String(f) } : {}), ...(t ? { tipo: t } : {}), p: String(n) })}`;
+  return <><Titulo t="Radar de notícias" d={<AutoAtualizar s={20} />} /><form className="busca"><input type="search" name="q" defaultValue={q} placeholder="Buscar no radar" aria-label="Buscar" /><select name="fonte" defaultValue={f || ""} aria-label="Fonte"><option value="">Todas as fontes</option>{fontes.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select><select name="tipo" defaultValue={t} aria-label="Tipo"><option value="">Todos os tipos</option><option value="oficial">Oficiais</option><option value="agencia_publica">Agências públicas</option><option value="imprensa">Imprensa</option></select><button className="bt">Filtrar</button></form>
+    <Caixa>{!l.length && <p className="m">Nada encontrado. Confira se há fontes ativas em Fontes monitoradas.</p>}{l.slice(0, 40).map((i) => <article key={i.id} className="it"><span className={`nt${i.pontuacao >= 70 ? " hi" : ""}`} title="Pontuação da pauta">{i.pontuacao ?? "–"}</span><div><h3><a href={i.url} target="_blank" rel="noopener noreferrer">{i.titulo}</a></h3><p className="m"><strong>{i.nome}</strong>, <time title={dataHora(i.publicado_em)}>{haQuanto(i.publicado_em)}</time>{i.data_estimada && " (horário estimado: a fonte não informou)"}{i.total_fontes > 1 && `, ${i.total_fontes} fontes no mesmo acontecimento`}</p><p className="lin" style={{ marginTop: 4 }}>{i.urgente && <Et c="er">Urgente</Et>}{i.tipo !== "imprensa" && <Et c="ok">Oficial</Et>}{i.retratacao ? <Et c="er">Correção ou retratação</Et> : i.alterado_em && <Et c="al">Título alterado</Et>}{i.status === "produzida" && <Et>Já cobrimos</Et>}</p></div>{i.pid && <Link className="bt s p" href={`/admin/pautas/${i.pid}/`}>Ver pauta</Link>}</article>)}</Caixa>
+    <div className="lin">{p > 1 && <Link className="bt s" href={qs(p - 1)}>Mais recentes</Link>}{l.length > 40 && <Link className="bt s" href={qs(p + 1)}>Mais antigas</Link>}</div></>;
+}
