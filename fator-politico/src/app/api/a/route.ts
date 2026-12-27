@@ -11,7 +11,7 @@ const nada = () => new Response(null, { status: 204 });
 /** Medição própria. O visitante é um HMAC de IP + navegador + dia: muda à meia-noite e não volta ao IP. */
 export async function POST(r: Request) {
   const ua = r.headers.get("user-agent") ?? "", site = r.headers.get("origin");
-  if (ehRobo(ua) || (site && site !== SITE()) || Number(r.headers.get("content-length") ?? 0) > 5000) return nada();
+  if (ehRobo(ua) || (site && site !== SITE() && site !== process.env.ORIGEM_EXTRA) || Number(r.headers.get("content-length") ?? 0) > 5000) return nada();
   const p = M.safeParse(await r.json().catch(() => null)); if (!p.success) return new Response(null, { status: 400 });
   const ip = await ipHash(); if (!(await limitar(`a:${ip}`, 400, 300))) return new Response(null, { status: 429 });
   const m = p.data, d = dispositivo(ua), hoje = new Date().toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" });

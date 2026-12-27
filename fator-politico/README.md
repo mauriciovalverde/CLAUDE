@@ -5,6 +5,7 @@ Portal de notícias com redação assistida por IA: monitora fontes públicas, a
 | Documento | Para quê |
 | --- | --- |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Arquitetura, tecnologias, banco, automações, custos, pastas, integrações e etapas |
+| [docs/TESTAR.md](docs/TESTAR.md) | Experimentar pelo navegador, sem servidor |
 | [docs/INSTALACAO.md](docs/INSTALACAO.md) | Instalar para desenvolver e testar |
 | [docs/IMPLANTACAO.md](docs/IMPLANTACAO.md) | Colocar no ar, atualizar, fazer backup e restaurar |
 | [docs/MANUAL.md](docs/MANUAL.md) | Usar o painel |

@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+// Só no ambiente de teste do Codespaces, cujo proxy troca a origem do navegador. Em produção fica vazio.
+const extra = [process.env.ORIGEM_EXTRA, process.env.ORIGEM_EXTRA && process.env.SITE_URL].filter(Boolean).map((u) => new URL(u!).host);
 const c: NextConfig = {
   trailingSlash: true, poweredByHeader: false, output: "standalone",
   serverExternalPackages: ["sharp", "postgres"],
-  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "25mb" } },
+  experimental: { globalNotFound: true, serverActions: { bodySizeLimit: "25mb", ...(extra.length ? { allowedOrigins: extra } : {}) } },
   outputFileTracingIncludes: { "/**": ["./db/**"] },
   // O repositório tem outros projetos com lockfile próprio na raiz.
   turbopack: { root: import.meta.dirname }, outputFileTracingRoot: import.meta.dirname,

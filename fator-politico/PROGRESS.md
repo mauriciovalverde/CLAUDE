@@ -22,6 +22,7 @@ Situação em 27/12/2026. “Testado” quer dizer que foi executado e conferido
 | Orçamento de IA | Sem limite definido não chama; para ao atingir o limite |
 | Backup e restauração | Conteúdo restaurado idêntico, com imagens |
 | Docker | Banco, migração, dois sites, worker, HTTPS local, backup e restauração |
+| Teste pelo navegador (Codespaces) | Ensaiado em contêiner com a imagem oficial e um proxy que imita o do GitHub; ainda não aberto no próprio Codespaces |
 | Testes automáticos | 73, todos passando |
 
 ## Desempenho medido
