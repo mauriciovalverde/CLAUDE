@@ -12,7 +12,7 @@ import { sql } from "@/lib/db";
 const TIPOS_ENT: Record<string, string> = { personagem: "Personagem", instituicao: "Instituição", partido: "Partido", assunto: "Assunto", "projeto-de-lei": "Projeto de lei", processo: "Processo", empresa: "Empresa", municipio: "Município", estado: "Estado" };
 type P = { params: Promise<{ categoria: string; slug: string }>; searchParams: Promise<{ p?: string }> };
 const entidade = async (tipo: string, slug: string) => (await sql`select e.*, ${ENTIDADE_PUBLICA()} publica from entidades e where tipo=${tipo} and slug=${slug}`)[0];
-const og = (n?: string) => (n ? [{ url: `/midia/${n}`, width: 1200, height: 675 }] : [{ url: "/icone-512.png", width: 512, height: 512 }]);
+const og = (n?: string) => (n ? [{ url: `/midia/${n}`, width: 1200, height: 675 }] : [{ url: "/compartilhar.png", width: 1200, height: 630 }]);
 
 export async function generateMetadata({ params, searchParams }: P): Promise<Metadata> {
   const { categoria, slug } = await params, p = Number((await searchParams).p) || 1, u = `/${categoria}/${slug}/`;
@@ -20,7 +20,7 @@ export async function generateMetadata({ params, searchParams }: P): Promise<Met
   if (categoria === "autor" || categoria === "tag") { const [x] = await sql`select nome from ${sql(categoria === "autor" ? "autores" : "tags")} where slug=${slug}`; const n = categoria === "tag" ? (await listar({ tag: slug }, 3)).length : 9; return x ? { title: x.nome, description: `Matérias de ${x.nome} no Fator Político.`, alternates: { canonical: u + (p > 1 ? `?p=${p}` : "") }, ...(n < 3 ? { robots: { index: false, follow: true } } : {}) } : {}; }
   const m = await materiaPublica(slug); if (!m) return {};
   const t = m.titulo_seo || m.titulo, d = m.meta_descricao || cortar(m.subtitulo, 155), img = og(m.imagem?.variantes.og);
-  return { title: { absolute: t }, description: d, authors: [{ name: m.autor, url: `/autor/${m.autor_slug}/` }], alternates: { canonical: url(m) }, openGraph: { type: "article", title: m.titulo, description: d, url: url(m), siteName: "Fator Político", locale: "pt_BR", images: img, publishedTime: new Date(m.publicada_em).toISOString(), modifiedTime: new Date(m.atualizada_em ?? m.publicada_em).toISOString(), section: m.categoria, tags: m.tags.map((x) => x.nome) }, twitter: { card: m.imagem ? "summary_large_image" : "summary", title: m.titulo, description: d, images: img.map((i) => i.url) } };
+  return { title: { absolute: t }, description: d, authors: [{ name: m.autor, url: `/autor/${m.autor_slug}/` }], alternates: { canonical: url(m) }, openGraph: { type: "article", title: m.titulo, description: d, url: url(m), siteName: "Fator Político", locale: "pt_BR", images: img, publishedTime: new Date(m.publicada_em).toISOString(), modifiedTime: new Date(m.atualizada_em ?? m.publicada_em).toISOString(), section: m.categoria, tags: m.tags.map((x) => x.nome) }, twitter: { card: "summary_large_image", title: m.titulo, description: d, images: img.map((i) => i.url) } };
 }
 
 export default async function Pagina({ params, searchParams }: P) {

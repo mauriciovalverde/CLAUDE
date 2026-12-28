@@ -1,43 +1,56 @@
 # Marca Fator Político
 
-O P é o próprio F com uma curva vermelha a mais. A curva é o fator: a peça que completa a forma e muda a leitura.
+![A fórmula: fundo, espaço e respiro](formula.png)
 
-![Logo, construção, versão em fundo preto e ícone](apresentacao.png)
+Exemplos de cada caso em [guia-de-aplicacoes.pdf](guia-de-aplicacoes.pdf), 12 páginas em formato de celular.
 
-## Qual arquivo usar
+## A fórmula
 
-| Onde | Arquivo |
-|---|---|
-| Fundo branco ou claro | `logo-horizontal-fundo-claro` |
-| Fundo preto ou escuro | `logo-horizontal-fundo-escuro` |
-| Espaço quadrado ou estreito | `logo-empilhado-fundo-claro` ou `logo-empilhado-fundo-escuro` |
-| Fundo vermelho ou foto escura | versão `-branco` |
-| Uma cor só (carimbo, bordado, nota fiscal) | versão `-preto` ou `-branco` |
-| Foto de perfil nas redes | `png/perfil-redes-sociais-1080.png` |
-| Gráfica | `logo-fator-politico.pdf` (vetorial, três páginas) |
-| Aba do navegador e celular | `favicon.ico`, `svg/favicon.svg`, `png/apple-touch-icon.png`, `png/icone-512.png` |
+1. **O fundo decide a cor.** Fundo claro leva letras azuis. Fundo escuro leva letras brancas. Fundo colorido leva a logo de uma cor só: branca no verde e no vermelho, preta no amarelo. Foto clara ou cheia de detalhe pede a faixa preta atrás.
+2. **O espaço decide o formato.** Largo, `horizontal`. Quadrado, `empilhada`. Faixa fina, `linha`. Muito pequeno, `simbolo`.
+3. **Deixe respirar.** Em volta, um espaço livre da largura da perna do F.
 
-A pasta `svg` serve para site e edição, porque amplia sem perder qualidade. A pasta `png` serve para vídeo, redes sociais e documentos; os logos têm fundo transparente.
+A logo azul nunca vai sobre preto: o contraste cai de 18,4 para 1,1, e as letras somem.
+
+## Arquivos
+
+| Pasta | O que tem |
+| --- | --- |
+| `1-fundo-claro` | Letras azuis, nos quatro formatos |
+| `2-fundo-escuro` | Letras brancas, nos quatro formatos |
+| `3-uma-cor` | Toda preta e toda branca, para carimbo, bordado e fundo colorido |
+| `4-prontas` | Foto de perfil, molduras de post e story, barra e selo de vídeo, imagem de link |
+
+Mande o PDF de cada pasta para a gráfica, o SVG para quem mexe no site e o PNG (fundo transparente) para Word, Canva e vídeo.
+
+## Tamanho mínimo, em largura
+
+| Formato | Na tela | Impresso |
+| --- | --- | --- |
+| Horizontal | 100 px | 3 cm |
+| Uma linha | 150 px | 6 cm |
+| Empilhada | 60 px | 2 cm |
+| Símbolo | 16 px | 1 cm; bordado, 4 cm |
 
 ## Cores
 
 | Cor | Código | Uso |
-|---|---|---|
-| Preto | `#0b0b0c` | Letras em fundo claro |
+| --- | --- | --- |
+| Azul | `#04132f` | Letras em fundo claro |
+| Verde | `#07532b` | O P em fundo claro; botões e destaques do site |
+| Verde claro | `#1c9c55` | O P em fundo escuro, e só nele |
+| Amarelo | `#f3bf08` | A dobra da folha |
+| Preto | `#0b0b0c` | Fundo do topo do site, dos vídeos e das redes |
 | Branco | `#ffffff` | Letras em fundo escuro |
-| Vermelho | `#e11422` | Curva em fundo claro |
-| Vermelho claro | `#ff2f3e` | Curva em fundo escuro, para não sumir |
 
-As cores são para tela (RGB). Para impressão, peça à gráfica a conversão e uma prova de cor.
+São cores de tela (RGB). Para impressão, peça à gráfica a conversão e uma prova.
 
-## Cuidados
+## No portal
 
-- Largura mínima em tela: 120 px no logo horizontal e 80 px no empilhado. Abaixo disso, use só o símbolo.
-- Deixe em volta um espaço livre de pelo menos metade da altura do F.
-- Não troque as cores, não incline e não reescreva o nome com outra fonte.
+`src/componentes/logo.tsx` desenha a logo e pede só o fundo: `<Logo fundo="escuro" />` ou `<Logo fundo="claro" />`. Os ícones, a imagem de link e o topo do e-mail ficam em `public/`. O vermelho continua no site apenas para urgência, erro e parada de emergência.
 
 ## Direitos
 
-O F e o P foram desenhados para a marca. As demais letras vêm da fonte Archivo, cuja licença (SIL Open Font License) permite uso em logotipos.
+O desenho segue a logo enviada pelo dono do projeto, refeita em vetor: topo do F reto, curva do P regular, Í na altura das outras letras, mais espaço entre as linhas e sem a ponta verde que subia entre o F e a folha. As letras foram desenhadas uma a uma, sem arquivo de fonte.
 
-Não foi feita pesquisa de marca no INPI. Faça essa consulta antes de registrar ou imprimir material.
+Falta confirmar os direitos sobre a logo original, se outra pessoa ou um aplicativo a criou, e pesquisar a marca no INPI antes de registrar ou imprimir.

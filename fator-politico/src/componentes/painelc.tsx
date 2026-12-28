@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { Logo } from "@/componentes/logo";
 import type { Resposta } from "@/lib/acao";
 type Acao = (fd: FormData) => Promise<Resposta>;
 
@@ -16,8 +17,8 @@ export function Form({ acao, children, className = "f", confirma, limpar }: { ac
 export function Casca({ menu, children }: { menu: { g: string; l: [string, string, number?][] }[]; children: ReactNode }) {
   const [a, setA] = useState(false), p = usePathname(); useEffect(() => setA(false), [p]);
   const lista = menu.flatMap((g) => g.l.map(([h]) => h)), atual = lista.filter((h) => h !== "/admin/" ? p.startsWith(h) : p === h).sort((x, y) => y.length - x.length)[0];
-  return <div className={`pn${a ? " ab-m" : ""}`}><div className="top"><span>FATOR<b>×</b>POLÍTICO</span><button onClick={() => setA(!a)} aria-expanded={a}>{a ? "Fechar" : "Menu"}</button></div>
-    <nav className="lat" aria-label="Painel"><a className="mk" href="/admin/">FATOR<b>×</b>POLÍTICO</a>{menu.map((g) => <section key={g.g}><h2>{g.g}</h2><ul>{g.l.map(([h, n, q]) => <li key={h}><a href={h} aria-current={h === atual ? "page" : undefined}>{n}{!!q && <b>{q}</b>}</a></li>)}</ul></section>)}</nav>
+  return <div className={`pn${a ? " ab-m" : ""}`}><div className="top"><Logo fundo="escuro" /><button onClick={() => setA(!a)} aria-expanded={a}>{a ? "Fechar" : "Menu"}</button></div>
+    <nav className="lat" aria-label="Painel"><a className="mk" href="/admin/"><Logo fundo="escuro" /></a>{menu.map((g) => <section key={g.g}><h2>{g.g}</h2><ul>{g.l.map(([h, n, q]) => <li key={h}><a href={h} aria-current={h === atual ? "page" : undefined}>{n}{!!q && <b>{q}</b>}</a></li>)}</ul></section>)}</nav>
     <main className="ct">{children}</main></div>;
 }
 /** Renova os dados da tela sozinha, sem perder rolagem; pausa quando a aba está escondida. */

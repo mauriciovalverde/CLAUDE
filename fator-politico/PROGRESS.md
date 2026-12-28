@@ -23,8 +23,8 @@ Situação em 28/12/2026. “Testado” quer dizer que foi executado e conferido
 | Backup e restauração | Conteúdo restaurado idêntico, com imagens |
 | Docker | Banco, migração, dois sites, worker, HTTPS local, backup e restauração |
 | Teste pelo navegador (Codespaces) | Ensaiado em contêiner com a imagem oficial e um proxy que imita o do GitHub; ainda não aberto no próprio Codespaces |
-| Testes automáticos | 73, todos passando |
-| Logo e ícones (`marca/`) | Conferidos em fundo claro, escuro e vermelho, em uma cor só, em recorte redondo e em tamanhos pequenos (ícone de 16 px, logo de 120 px). Ainda não aplicados no portal: esperam aprovação |
+| Testes automáticos | 74, todos passando |
+| Logo (`marca/`) e aplicação no portal | Versões para fundo claro, escuro e colorido conferidas em quatro formatos, em tamanho mínimo e em recorte redondo. No portal: topo, erro 404, entrada, painel, ícones, imagem de link e e-mail (com e sem imagens), em computador e celular |
 
 ## Desempenho medido
 
@@ -57,7 +57,7 @@ Lighthouse 13 no servidor local, sem CDN, com uma matéria publicada e celular s
 5. Leitura dos termos de uso dos veículos de imprensa antes de ligar cada um.
 6. Fotos próprias ou licenciadas.
 7. Revisão jurídica das páginas institucionais, da política de privacidade e do uso das fontes.
-8. Aprovar o logo novo e consultar a marca no INPI.
+8. Confirmar os direitos sobre a logo e consultar a marca no INPI.
 
 ## Limitações conhecidas
 

@@ -9,7 +9,7 @@ Portal de notícias com redação assistida por IA: monitora fontes públicas, a
 | [docs/INSTALACAO.md](docs/INSTALACAO.md) | Instalar para desenvolver e testar |
 | [docs/IMPLANTACAO.md](docs/IMPLANTACAO.md) | Colocar no ar, atualizar, fazer backup e restaurar |
 | [docs/MANUAL.md](docs/MANUAL.md) | Usar o painel |
-| [marca/README.md](marca/README.md) | Logo, ícones, cores e qual arquivo usar em cada lugar |
+| [marca/README.md](marca/README.md) | Guia de aplicações da logo: qual versão usar em cada fundo, formato e tamanho |
 | [PROGRESS.md](PROGRESS.md) | O que está pronto, testado e pendente |
 
 Este projeto vive só nesta pasta. Os outros aplicativos do repositório não são afetados.

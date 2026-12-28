@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sql } from "@/lib/db";
 import { config, salvarConfig } from "@/lib/config";
@@ -10,6 +11,7 @@ import { enfileirar, executar, pegar } from "@/lib/fila";
 import { marcarAfetadas } from "@/lib/coleta";
 import { agrupar } from "@/lib/pautas";
 import { listar } from "@/lib/publico";
+import { montarEdicao } from "@/lib/newsletter";
 
 const url = process.env.DATABASE_URL!;
 if (!/teste/.test(url)) throw new Error("Os testes apagam o banco: use um banco com “teste” no nome");
@@ -51,6 +53,14 @@ describe("publicação", () => {
     await salvarMateria(id, { slug: a!.slug }, ana); expect((await sql`select 1 from redirecionamentos where de=para or de=${`/politica/${a!.slug}/`}`).length).toBe(0);
   });
   it("pagina sem pular matéria", async () => { const t = (await listar({}, 100)).map((x) => x.id), p1 = (await listar({}, 3, 1, 2)).map((x) => x.id), p2 = (await listar({}, 3, 2, 2)).map((x) => x.id); expect([...p1.slice(0, 2), ...p2.slice(0, 2)]).toEqual(t.slice(0, 4)); });
+});
+
+describe("newsletter", () => {
+  it("leva a logo com fundo próprio, a matéria do dia e o link de cancelar", async () => {
+    await publicar(await nova("Matéria que vai para a newsletter"), ana); const [n] = await sql`select html from newsletters where id=${await montarEdicao()}`;
+    expect(n!.html).toContain('src="https://fatorpolitico.com.br/logo-email.png" width="300" height="125"'); expect(n!.html).toContain('alt="Fator Político"'); expect(existsSync("public/logo-email.png")).toBe(true);
+    expect(n!.html).toContain("Matéria que vai para a newsletter"); expect(n!.html).toContain("{{cancelar}}");
+  });
 });
 
 describe("fila", () => {
