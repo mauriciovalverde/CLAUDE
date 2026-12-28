@@ -1,6 +1,6 @@
 # Andamento
 
-Situação em 27/12/2026. “Testado” quer dizer que foi executado e conferido, não só escrito.
+Situação em 28/12/2026. “Testado” quer dizer que foi executado e conferido, não só escrito.
 
 ## Pronto e testado
 
@@ -24,6 +24,7 @@ Situação em 27/12/2026. “Testado” quer dizer que foi executado e conferido
 | Docker | Banco, migração, dois sites, worker, HTTPS local, backup e restauração |
 | Teste pelo navegador (Codespaces) | Ensaiado em contêiner com a imagem oficial e um proxy que imita o do GitHub; ainda não aberto no próprio Codespaces |
 | Testes automáticos | 73, todos passando |
+| Logo e ícones (`marca/`) | Conferidos em fundo claro, escuro e vermelho, em uma cor só, em recorte redondo e em tamanhos pequenos (ícone de 16 px, logo de 120 px). Ainda não aplicados no portal: esperam aprovação |
 
 ## Desempenho medido
 
@@ -56,6 +57,7 @@ Lighthouse 13 no servidor local, sem CDN, com uma matéria publicada e celular s
 5. Leitura dos termos de uso dos veículos de imprensa antes de ligar cada um.
 6. Fotos próprias ou licenciadas.
 7. Revisão jurídica das páginas institucionais, da política de privacidade e do uso das fontes.
+8. Aprovar o logo novo e consultar a marca no INPI.
 
 ## Limitações conhecidas
 
