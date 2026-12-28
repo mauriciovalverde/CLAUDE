@@ -1,0 +1,1 @@
+export const EST: Record<string, [string, "" | "ok" | "al" | "er"]> = { rodando: ["Em andamento", ""], pendente: ["Na fila", ""], aguardando: ["Esperando resposta", "al"], concluida: ["Concluída", "ok"], falhou: ["Falhou", "er"], cancelada: ["Cancelada", ""] };

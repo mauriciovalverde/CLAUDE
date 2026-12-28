@@ -1,0 +1,13 @@
+import { exigir } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { dataHora } from "@/lib/texto";
+import { Abas, Botao, Caixa, Et, Num, Tabela, Titulo } from "@/componentes/painel";
+import { tentarDeNovo } from "../acoes/operacao";
+export const metadata = { title: "Registros" };
+export default async function P({ searchParams }: { searchParams: Promise<{ v?: string; q?: string }> }) {
+  await exigir("logs"); const s = await searchParams, v = s.v ?? "atividade", q = (s.q ?? "").slice(0, 80), [f] = await sql`select count(*) filter (where status='pendente')::int p, count(*) filter (where status='rodando')::int r, count(*) filter (where status='falhou')::int x from fila`;
+  return <><Titulo t="Registros" /><Abas a={v} l={[["atividade", "Atividade"], ["erros", "Erros do sistema"], ["fila", "Fila de tarefas"]]} />
+    {v === "atividade" && <><form className="busca"><input type="search" name="q" defaultValue={q} placeholder="Pessoa, ação ou registro" aria-label="Buscar" /><button className="bt s">Buscar</button></form><Caixa><Tabela cols={["Quando", "Quem", "Ação", "Registro"]} linhas={(await sql`select * from auditoria where ${q ? sql`usuario_nome ilike ${`%${q}%`} or acao ilike ${`%${q}%`} or alvo ilike ${`%${q}%`}` : sql`true`} order by id desc limit 150`).map((a) => ({ k: a.id, c: [dataHora(a.quando), a.usuario_nome, <>{a.acao}{Object.keys(a.detalhe).length > 0 && <details><summary className="m">Detalhe</summary><div className="pre">{JSON.stringify(a.detalhe, null, 1)}</div></details>}</>, a.alvo] }))} /></Caixa></>}
+    {v === "erros" && <Caixa><Tabela cols={["Quando", "Origem", "Mensagem"]} vazio="Nenhum erro registrado." linhas={(await sql`select * from erros_sistema order by id desc limit 100`).map((e) => ({ k: e.id, c: [dataHora(e.quando), e.origem, <>{e.mensagem}{e.detalhe && <details><summary className="m">Detalhe técnico</summary><div className="pre">{e.detalhe}</div></details>}</>] }))} /></Caixa>}
+    {v === "fila" && <><div className="nums"><Num r="Na fila" v={f!.p} /><Num r="Rodando" v={f!.r} /><Num r="Falharam" v={f!.x} /></div><Caixa><Tabela cols={["Tarefa", "Situação", "Criada", ""]} linhas={(await sql`select * from fila order by (status='falhou') desc, id desc limit 80`).map((t) => ({ k: t.id, c: [<>{t.tipo}<p className="m">{JSON.stringify(t.dados)}</p></>, <><Et c={t.status === "concluido" ? "ok" : t.status === "falhou" ? "er" : ""}>{t.status}</Et>{t.erro && <p className="m">{t.erro}</p>}</>, dataHora(t.criado_em), t.status === "falhou" && <Botao key="b" acao={tentarDeNovo} d={{ id: t.id }}>Tentar de novo</Botao>] }))} /></Caixa></>}</>;
+}

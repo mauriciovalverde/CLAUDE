@@ -1,0 +1,9 @@
+node_modules
+.next
+dist
+.env
+.env.local
+dados
+backups
+*.tsbuildinfo
+next-env.d.ts

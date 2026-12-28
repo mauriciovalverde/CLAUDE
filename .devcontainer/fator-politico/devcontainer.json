@@ -1,0 +1,11 @@
+{
+  "name": "Fator Político (teste)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/fator-politico",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "Fator Político", "onAutoForward": "openBrowser" } },
+  "postCreateCommand": "bash scripts/teste-online.sh preparar",
+  "postStartCommand": "bash scripts/teste-online.sh ligar",
+  "postAttachCommand": "bash scripts/teste-online.sh acesso"
+}

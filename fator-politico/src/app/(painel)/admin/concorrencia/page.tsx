@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { exigir } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { emAlta } from "@/lib/pautas";
+import { dataHora, haQuanto } from "@/lib/texto";
+import { Caixa, Tabela, Titulo } from "@/componentes/painel";
+export const metadata = { title: "Concorrência" };
+const tempo = (min: number) => { const a = Math.abs(Math.round(min)); return a < 60 ? `${a} min` : `${Math.floor(a / 60)} h ${a % 60 ? `${a % 60} min` : ""}`; };
+export default async function P() {
+  await exigir("radar"); const [{ n } = { n: 0 }] = await sql`select count(*)::int n from fontes where concorrente and ativo`;
+  const vol = await sql`select f.nome, count(i.id)::int n, count(distinct i.pauta_id) filter (where i.publicado_em = (select min(x.publicado_em) from itens x join fontes fx on fx.id=x.fonte_id where x.pauta_id=i.pauta_id and fx.concorrente) and (select count(distinct x.fonte_id) from itens x join fontes fx on fx.id=x.fonte_id where x.pauta_id=i.pauta_id and fx.concorrente) > 1)::int primeiro from fontes f left join itens i on i.fonte_id=f.id and i.publicado_em > now()-interval '24 hours' and not i.data_estimada where f.concorrente and f.ativo group by f.id order by n desc`;
+  const quente = await sql`select p.id, p.titulo, p.pontuacao, count(distinct i.fonte_id)::int c, min(i.publicado_em) ini, (array_agg(f.nome order by i.publicado_em))[1] primeiro from pautas p join itens i on i.pauta_id=p.id join fontes f on f.id=i.fonte_id and f.concorrente where p.ultimo_em > now()-interval '24 hours' and p.status='nova' group by p.id having count(distinct i.fonte_id) >= 2 order by c desc, p.pontuacao desc limit 20`;
+  const lac = await sql`select id, titulo, pontuacao, tem_oficial from pautas p where status='nova' and ultimo_em > now()-interval '24 hours' and tem_oficial and pontuacao >= 45 and not exists (select 1 from itens i join fontes f on f.id=i.fonte_id and f.concorrente where i.pauta_id=p.id) order by pontuacao desc limit 12`;
+  const nos = await sql`select m.id, m.titulo, extract(epoch from m.publicada_em - min(i.publicado_em))/60 min from materias m join itens i on i.pauta_id=m.pauta_id join fontes f on f.id=i.fonte_id and f.concorrente where m.status='publicada' and m.publicada_em > now()-interval '7 days' and not i.data_estimada group by m.id order by m.publicada_em desc limit 20`;
+  const velhas = await sql`select m.id, m.titulo, m.publicada_em, count(distinct i.id)::int n from materias m join itens i on i.pauta_id=m.pauta_id and i.publicado_em > coalesce(m.atualizada_em, m.publicada_em) + interval '1 hour' where m.status='publicada' and m.publicada_em > now()-interval '7 days' group by m.id order by n desc limit 12`, alta = await emAlta(24, 12);
+  return <><Titulo t="Concorrência" d="Baseada só no que os veículos publicam nos próprios feeds. O sistema não estima a audiência deles." />{!n && <p className="av al">Nenhum concorrente ativo. Em <Link href="/admin/fontes/"><u>Fontes monitoradas</u></Link>, confira os termos de uso do veículo, marque como concorrente e ligue.</p>}
+    <Caixa t="Cobertos por eles e ainda não por nós"><Tabela cols={["Acontecimento", ["Veículos", "n"], "Quem deu primeiro", ["Pontos", "n"]]} vazio="Nada pendente nas últimas 24 horas." linhas={quente.map((p) => ({ k: p.id, c: [<Link key="a" href={`/admin/pautas/${p.id}/`}><strong>{p.titulo}</strong></Link>, p.c, `${p.primeiro}, ${haQuanto(p.ini)}`, p.pontuacao] }))} /></Caixa>
+    <div className="gd"><Caixa t="Fonte oficial que ninguém cobriu"><Tabela cols={["Acontecimento", ["Pontos", "n"]]} vazio="Nenhuma lacuna encontrada." linhas={lac.map((p) => ({ k: p.id, c: [<Link key="a" href={`/admin/pautas/${p.id}/`}><strong>{p.titulo}</strong></Link>, p.pontuacao] }))} /></Caixa>
+      <Caixa t="Nossas matérias que pedem atualização"><Tabela cols={["Matéria", ["Fatos novos", "n"]]} vazio="Nenhuma no momento." linhas={velhas.map((m) => ({ k: m.id, c: [<><Link href={`/admin/materias/${m.id}/`}><strong>{m.titulo}</strong></Link><p className="m">{dataHora(m.publicada_em)}</p></>, m.n] }))} /></Caixa>
+      <Caixa t="Tempo até publicarmos"><Tabela cols={["Matéria", "Em relação ao primeiro"]} vazio="Sem matérias comparáveis nos últimos 7 dias." linhas={nos.map((m) => ({ k: m.id, c: [m.titulo, m.min > 0 ? `${tempo(m.min)} depois` : `${tempo(m.min)} antes`] }))} /></Caixa>
+      <Caixa t="Quem publica mais e quem dá primeiro (24 h)"><Tabela cols={["Veículo", ["Notícias", "n"], ["Primeiro", "n"]]} linhas={vol.map((v) => ({ k: v.nome, c: [v.nome, v.n, v.primeiro] }))} /></Caixa>
+      <Caixa t="Nomes mais citados (24 h)"><Tabela cols={["Nome", ["Notícias", "n"]]} linhas={alta.map((a) => ({ k: a.nome, c: [a.nome, a.agora] }))} /></Caixa></div></>;
+}

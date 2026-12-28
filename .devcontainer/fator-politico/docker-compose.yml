@@ -1,0 +1,14 @@
+# Ambiente descartável de teste no GitHub Codespaces. Para produção, veja fator-politico/docker-compose.yml.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:22
+    command: sleep infinity
+    volumes: ["../../..:/workspaces:cached"]
+    depends_on: { banco: { condition: service_healthy } }
+  banco:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_USER: fator, POSTGRES_PASSWORD: teste, POSTGRES_DB: fator }
+    volumes: ["banco:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U fator"], interval: 3s, retries: 20 }
+volumes: { banco: {} }

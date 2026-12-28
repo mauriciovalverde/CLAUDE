@@ -1,0 +1,9 @@
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy {
+		dynamic a site 3000
+	}
+}
