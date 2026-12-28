@@ -39,7 +39,7 @@ Mande o PDF de cada pasta para a gráfica, o SVG para quem mexe no site e o PNG 
 | Azul | `#04132f` | Letras em fundo claro |
 | Verde | `#07532b` | O P em fundo claro; botões e destaques do site |
 | Verde claro | `#1c9c55` | O P em fundo escuro, e só nele |
-| Amarelo | `#f3bf08` | A dobra da folha |
+| Amarelo | `#f3bf08` | A dobra da folha; botões do site sobre preto |
 | Preto | `#0b0b0c` | Fundo do topo do site, dos vídeos e das redes |
 | Branco | `#ffffff` | Letras em fundo escuro |
 
